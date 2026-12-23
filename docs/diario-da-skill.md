@@ -121,7 +121,7 @@ Cada linha é uma execução completa, com Claude Code 2.1.357 e modelo `claude-
 
 Os corrigidos são os que a própria skill informou. As execuções da 0.5.1 e da 0.5.3 foram feitas pelos validadores. Na 0.5.1, um achado do projeto em PHP estava corrigido só em parte. Na 0.5.3, não foi encontrada correção falsa nem falso positivo, e a comparação com os gabaritos encontrou e corrigiu por completo 18 de 18 problemas no PHP e 13 de 13 no C#. A comparação com os gabaritos na 0.5.1 repetiu os números da 0.4.0, sem achados falsos. Na 0.4.0, dois subagentes compararam o resultado com os gabaritos: no projeto em PHP, 18 de 18 problemas encontrados e 17 corrigidos por completo; no projeto em C#, 13 de 13 encontrados e corrigidos.
 
-A validação da 0.5.3 deixou duas ressalvas, levadas ao responsável no pull request:
+A validação da 0.5.3 deixou duas ressalvas, aceitas pelo responsável:
 
 - **Um centavo no projeto em PHP.** Ao usar o mesmo cálculo na previsão e na cobrança, o valor previsto do relatório muda um centavo em cerca de 0,5% dos casos aleatórios. O novo valor coincide com o cobrado.
 - **404 no lugar de 400.** Uma referência a registro inexistente recebe o status que o projeto já usa nessa situação, e não sempre 400.
