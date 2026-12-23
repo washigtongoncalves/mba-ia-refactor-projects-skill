@@ -7,11 +7,11 @@ Contexto do desafio `refactor-arch`: uma skill que analisa, audita e refatora pr
 ### Contrato e acesso
 
 **Contrato Observável**:
-O que um cliente percebe de um endpoint na Execução Local: rota, método, status e formato da resposta. A refatoração o preserva, exceto por dados sensíveis na resposta, entrada inválida, SQL arbitrário que altera dados, efeitos da correção de SQL Injection e de Bugs Funcionais, e, no login, o acréscimo de um token ou a substituição de um token falso por um assinado.
+O que um cliente percebe de um endpoint na Execução Local: rota, método, status e formato da resposta. A refatoração o preserva, exceto por dados sensíveis na resposta, entrada inválida, SQL arbitrário que altera dados, efeitos da correção de SQL Injection e de Bugs Funcionais, credencial exigida em rota esquecida aberta por um projeto que já protege as demais, e, no login, o acréscimo de um token ou a substituição de um token falso por um assinado.
 _Evitar_: comportamento original, compatibilidade
 
 **Execução Local**:
-Modo padrão da aplicação, em que todos os endpoints respondem sem credencial e só a própria máquina os alcança.
+Modo padrão da aplicação, em que a refatoração não passa a exigir credencial, salvo em rota esquecida aberta por um projeto que já protege as demais, e só a própria máquina alcança os endpoints.
 _Evitar_: modo dev, modo debug
 
 **Produção**:
@@ -19,7 +19,7 @@ Modo em que as Rotas Sensíveis exigem credencial e a falta de um segredo impede
 _Evitar_: modo seguro, prod
 
 **Nível de Acesso**:
-Classificação de cada endpoint quanto a quem pode chamá-lo em Produção. É Público quando antecede a credencial, informa o estado do serviço ou expõe a visitantes um catálogo sem dado pessoal, como o de uma loja; Autenticado quando trata dados do próprio usuário ou recurso de trabalho que a equipe compartilha, como tarefas e seus relatórios, inclusive na exclusão de tarefas, ou quando consulta categorias de uso interno; Administrador quando reúne dados cadastrais ou financeiros de vários usuários, quando gerencia usuários, permissões, catálogo e categorias, ou quando decide o andamento de uma operação, como aprovar um pedido.
+Classificação de cada endpoint quanto a quem pode chamá-lo em Produção. É Público quando antecede a credencial, informa o estado do serviço, expõe a visitantes um catálogo sem dado pessoal, como o de uma loja, ou é a compra ou solicitação que o visitante faz sem ter conta; Autenticado quando trata dados do próprio usuário ou recurso de trabalho que a equipe compartilha, como tarefas e seus relatórios, inclusive na exclusão de tarefas, ou os clientes que ela atende, quando todas as contas são da equipe, ou quando consulta categorias de uso interno; Administrador quando reúne dados cadastrais ou financeiros de vários usuários, quando gerencia usuários, permissões, catálogo e categorias, ou quando decide o andamento de uma operação, como aprovar um pedido.
 _Evitar_: permissão, role
 
 **Rota Sensível**:
