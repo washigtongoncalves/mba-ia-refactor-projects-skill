@@ -77,9 +77,9 @@ Go through the code once per sweep. Looking for everything at once lets the loud
 ### AP04. Sensitive operation without access control
 
 Classify each endpoint by what it does:
-- **Public:** comes before the credential (login, sign-up), reports service status or shows visitors a catalog without personal data.
-- **Authenticated:** handles the user's own data or a work resource shared by the team.
-- **Administrator:** gathers personal or financial data of several people, manages users, permissions or catalog, or decides the progress of an operation.
+- **Public:** comes before the credential (login, sign-up), reports service status, shows visitors a catalog without personal data, or is the purchase or request a visitor makes without an account.
+- **Authenticated:** handles the user's own data or a work resource shared by the team, such as its customer records when every account belongs to the team.
+- **Administrator:** gathers financial data of several people or personal data of several users, manages users, permissions or catalog, or decides the progress of an operation.
 
 **Signals:**
 - an Authenticated or Administrator endpoint without a credential check
@@ -90,7 +90,7 @@ Classify each endpoint by what it does:
 
 **Severity:** CRITICAL. HIGH when authentication exists but a permission check of limited reach is missing.
 **Why it matters:** anyone who can reach the server can perform the operation.
-**Recommendation:** authentication and authorization middleware per level, and a signed token with expiration.
+**Recommendation:** authentication and authorization middleware per level. If the project has login, a signed token with expiration. If it has no login, or has login but no roles, the Administrator routes use an administrator token read from the environment.
 
 ### AP05. Poorly protected passwords or exposed sensitive data
 
@@ -102,7 +102,7 @@ Classify each endpoint by what it does:
 - a default password assigned when the client does not provide one
 
 **Why it matters:** one leaked response, log or database copy becomes access to the accounts.
-**Recommendation:** a hash designed for passwords (Argon2, bcrypt, scrypt or PBKDF2), an explicit list of response fields and masking in logs.
+**Recommendation:** a hash designed for passwords (Argon2, bcrypt, scrypt or PBKDF2), using what the project or the language already offers, an explicit list of response fields and masking in logs.
 
 ## 4. HIGH
 
@@ -294,14 +294,17 @@ It only counts as a Functional Bug if the code itself shows the expected behavio
 - the same calculation done correctly elsewhere
 - a function, field or client message whose name promises something else
 
-A log message telling someone on the team to act is not evidence that the system should do it on its own.
+These are not evidence of a Functional Bug:
+- a log message telling someone on the team to act
+- a calculation used in the same way throughout the project, only because another convention would seem better
+- a deletion that answers with success when the record is already gone, unless another deletion in the project answers differently. An update is another matter: it claims a change that did not happen
 
 **Where to look:**
 
 | Situation | Question |
 |---|---|
 | Limit checked item by item | Does the same item repeated in the list exceed the limit? |
-| Update or delete by identifier | Does it answer with success when the record does not exist? |
+| Update by identifier | Does it answer with success when the record does not exist? |
 | Deleting a record with dependents | What is left pointing to it? |
 | Totals, averages and percentages | Are cancelled, inactive or rejected records included? Is there a division by zero? |
 | Status change | Can it leave a final status? Does it repeat an effect already applied? |
@@ -319,6 +322,7 @@ A log message telling someone on the team to act is not evidence that the system
 
 - Style preference without consequence, such as quotes or import order.
 - A simulated integration, such as a stub that stands in for a payment, email or messaging provider. The refactoring cannot connect a real provider, so listing it as a bug would leave a finding nobody can fix. Mention the simulation inside the finding it relates to, such as the magic value that decides the result or the coupling to the simulated service, and recommend isolating it behind a service with a name that makes the simulation obvious.
+- A valid value handled in a way that looks wrong only under an assumption the project does not state, such as which time zone the client meant in a date or whether extra precision should be refused. Changing it would alter or refuse requests that work today. If it matters, mention it as a suggestion inside a related finding, without a fix.
 - A missing feature nobody promised, such as pagination. Mention it inside another finding only if it makes the problem worse.
 - Absence of automated tests. Mention it in Impact when the architecture prevents them from existing.
 - A framework convention that looks odd outside of it.

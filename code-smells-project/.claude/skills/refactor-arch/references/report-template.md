@@ -4,7 +4,8 @@ The report is read by a person deciding whether to authorize the refactoring, an
 
 ## Template
 
-```markdown
+````markdown
+```
 ================================
 ARCHITECTURE AUDIT REPORT
 ================================
@@ -12,6 +13,7 @@ Project: <project folder name>
 Stack:   <language> + <framework>
 Files:   <N> analyzed | ~<L> lines of code
 Not read: <none, or what was left out and why>
+```
 
 ## Summary
 CRITICAL: <n> | HIGH: <n> | MEDIUM: <n> | LOW: <n>
@@ -20,24 +22,32 @@ CRITICAL: <n> | HIGH: <n> | MEDIUM: <n> | LOW: <n>
 
 ### [CRITICAL] <Finding name>
 File: <path>:<start>-<end>
+
 Description: <what the code does wrong>
+
 Impact: <concrete consequence for whoever uses or maintains the system>
+
 Recommendation: <what to do>
 
 ### [HIGH] Functional Bug: <Finding name>
 File: <path>:<line>, <other path>:<start>-<end>
+
 Description: <what happens, and which excerpt shows the expected behavior>
+
 Impact: <consequence>
+
 Recommendation: <what to do>
 
+```
 ================================
 Total: <n> findings
 ================================
-
-Phase 2 complete. Proceed with refactoring (Phase 3)? [y/n]
 ```
 
-Print the report as Markdown text, without wrapping it in a code block. The Phase 1 summary comes right before it, and the question is the last line of the response.
+Phase 2 complete. Proceed with refactoring (Phase 3)? [y/n]
+````
+
+Print the report as Markdown text. Only the header and the total go inside code blocks, as shown, because outside of them Markdown turns the lines of `=` into titles and joins the header lines. The blank lines between the four fields exist for the same reason. The Phase 1 summary comes right before it, and the question is the last line of the response.
 
 ## Filling it in
 
@@ -53,7 +63,15 @@ Print the report as Markdown text, without wrapping it in a code block. The Phas
 
 **Recommendation.** An action Phase 3 can carry out: where to move, what to extract, which API to switch to.
 
-**Secrets.** Show at most the first four characters followed by `***`. The report is often saved and shared, and repeating the password in it creates one more leak.
+The user approves the refactoring based on this text, so recommend only what Phase 3 will really do. Its limits are:
+- The API contract stays: no new required field, no new refusal of valid requests that work today, no renamed field, no pagination. Data that is evidently invalid is refused with 400: the project already refuses it elsewhere, a required field is empty, the type cannot be used, or the number makes no sense, such as a negative quantity.
+- New access control applies in production, and protection that already exists stays in every mode. The exception is a route left open by mistake in a project that already protects the others: it is fixed in every mode. A project without login does not gain one: its sensitive routes start to require an administrator token read from the environment. A project with login and no roles does not gain roles: its Administrator routes start to require that same token in production.
+- Demonstration users stay in local mode, with a proper hash, and are not created in production.
+- The framework, the database and its driver stay, and no ORM is added. Password hashing uses what the project or the language already has.
+
+A bigger improvement outside these limits, such as a uniqueness rule or a login, can be mentioned as a suggestion for later, clearly separated from the fix.
+
+**Secrets.** Replace passwords and any secret shorter than 16 characters with `***`. For longer ones, show at most the first four characters followed by `***`. The report is often saved and shared, and repeating the password in it creates one more leak.
 
 ## Ordering and grouping
 
