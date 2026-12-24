@@ -35,6 +35,15 @@ Materiais das aulas: nenhum fornecido até agora.
 - **Nova auditoria no código final.** A contagem de corrigidos e restantes vem da reaplicação do catálogo, e não da intenção de quem corrigiu.
 - **`✓` só para o que foi executado.** O que não puder ser testado aparece como não verificado, com o motivo.
 
+### Escopo e projetos grandes
+
+- **Escopo opcional.** `/refactor-arch <funcionalidade>` limita as três fases a uma parte do projeto. Sem argumento, nada muda. As instruções ficam em `references/scope.md`, lidas só quando há escopo.
+- **Recorte da entrada ao banco, e não por pasta.** A skill segue a funcionalidade por rotas, comandos, regras, consultas e tabelas, porque os problemas de arquitetura aparecem entre as camadas.
+- **Base comum sempre incluída.** Autenticação, configuração, tratamento de erros e o código compartilhado que a funcionalidade usa. Sem isso, a auditoria acusaria a falta de uma proteção que existe em outro arquivo.
+- **Cobertura declarada.** O relatório diz o que foi lido, o que só passou por busca e que o resto do projeto não foi avaliado.
+- **Na dúvida, pergunta.** Se a funcionalidade não existe ou o nome é ambíguo, a skill lista as mais próximas e para.
+- **Na Fase 3, o resto fica igual.** Só mudam os arquivos da funcionalidade e os compartilhados que um achado exige, e a comparação inclui as outras funcionalidades que usam esses arquivos.
+
 ## Dificuldades e soluções
 
 | Dificuldade | Solução |
@@ -53,6 +62,15 @@ Materiais das aulas: nenhum fornecido até agora.
 | Ao centralizar o tratamento de erros, três mensagens próprias de falha no banco viraram uma genérica | As falhas internas entram na sequência gravada, provocadas nas duas versões, e cada mensagem é mantida |
 | Um horário com fuso passou a ser recusado com base em uma suposição | Recusar uma requisição que funcionava exige evidência explícita. Sem ela, vira sugestão. A regra precisou ir também para as referências da Fase 2, porque o relatório já recomendava a mudança |
 | A contagem de arquivos SQL era ambígua | Arquivos SQL que criam ou alteram o banco contam como código |
+| Um sistema grande não cabe em uma leitura completa | Escopo por funcionalidade e, sem escopo, ordem de leitura por risco com cobertura declarada |
+| Arquivos cobertos só por busca contavam como analisados | Só conta o arquivo aberto e lido, no formato `<N> de <M>` |
+| Em uma auditoria longa, a skill citou uma pasta errada, escrita de memória | Todas as citações são reabertas no final com um comando, e as que não puderem ser conferidas saem |
+| Problemas reais vinham com a consequência exagerada | Antes de registrar, a skill tenta provar que o achado está errado: proteção do framework, testes existentes, restrições do banco e etapas seguintes |
+| A skill registrava como achado algo que ainda precisava de confirmação. Pedir para anotar a dúvida não bastou | Consulta ao código da versão instalada ou travada. Sem confirmação, não vira achado, e uma revisão do rascunho procura frases de dúvida antes de imprimir |
+| Com escopo, as instruções não diziam até onde aplicar as buscas do catálogo | O arquivo de escopo define o que é lido e o que é pesquisado em cada parte |
+| Validadores contestaram algumas severidades, para mais e para menos | Critérios de severidade mais precisos no catálogo |
+| A auditoria recomendou um limite máximo que o projeto não define, e a Fase 3 passou a recusar requisições válidas. As verificações automáticas não perceberam | A proibição, que estava só nas referências da Fase 3, foi também para o catálogo e o template do relatório |
+| Uma consulta externa poderia expor um projeto privado | A consulta cita só a biblioteca pública e a versão |
 
 ## Iterações
 
@@ -67,6 +85,13 @@ Materiais das aulas: nenhum fornecido até agora.
 | 0.5.2 | Definição de dado inválido, regra para projeto com login e sem papéis, falhas internas na comparação, prova por achado na nova auditoria e script `http_contract.py` | 43 de 43 verificações automáticas aprovadas, e os quatro pontos da reprovação corrigidos. No C#, um horário com fuso ainda passou a ser recusado |
 | 0.5.3 | A auditoria deixa de tratar como achado o que só parece errado sob uma suposição que o projeto não declara | Duas novas auditorias do projeto em C#, sem o achado do fuso. Aprovada na validação independente, com três execuções completas e duas ressalvas, descritas abaixo |
 | 0.5.4 | Quatro casos de borda do `http_contract.py` apontados pelo validador: motivo vazio, resposta cortada, aplicação fora do ar e aviso de que um motivo vale para a requisição inteira | Script testado à parte. As instruções da skill são as mesmas da 0.5.3 |
+| 0.6.0 | Escopo opcional por funcionalidade | 71 de 71 verificações automáticas em seis casos, três deles com escopo, uma execução por caso. A 0.5.4 passou em 64. Cinco auditorias em sistemas reais, com 1 achado falso em 60 conferidos |
+| 0.6.1 | Contagem só do que foi lido, citações reabertas no final, tentativa de derrubar cada achado e critérios de severidade | 71 de 71. Três fases no controle em PHP e Fase 3 com escopo em C# aprovadas. Duas auditorias em sistemas privados |
+| 0.6.2 | Achado que depende inteiro de algo não confirmado não é registrado; instruções de busca do escopo mais claras | Duas auditorias em sistemas privados. Uma terceira foi interrompida pelo limite de uso, sem relatório |
+| 0.6.3 | Consulta externa sem dados do projeto; total de arquivos do projeto tratado como aproximado | 69 de 71. Um Bug Funcional do projeto em Flask não apareceu em 1 de 4 execuções, por variação, e a lista de tabelas de um escopo trouxe uma que só a base comum usa. No controle, surgiu um limite que o projeto não define |
+| 0.6.4 | Limite não definido pelo projeto não é achado; tabelas da base comum fora da lista do escopo | 71 de 71, e três fases no controle sem limite novo |
+| 0.6.5 | Revisão do rascunho para retirar achado cujo impacto ainda depende de confirmação | 71 de 71, e três fases no controle aprovadas. Reprovada na validação independente só pelo diário, que dava detalhes demais sobre os sistemas privados |
+| 0.6.6 | A regra geral do `SKILL.md` sobre dúvidas passa a dizer o mesmo que o catálogo | 71 de 71, e três fases no controle aprovadas. A validação independente pediu para retirar mais detalhes do diário, sem mudança na skill |
 
 ## Números das execuções
 
@@ -127,3 +152,61 @@ A validação da 0.5.3 deixou duas ressalvas, aceitas pelo responsável:
 - **404 no lugar de 400.** Uma referência a registro inexistente recebe o status que o projeto já usa nessa situação, e não sempre 400.
 
 Sem a skill, um pedido equivalente em texto passou em 19 das 43 verificações. Ele também corrigiu a maior parte dos problemas, então a diferença está sobretudo na pausa para aprovação, no formato, na proteção em produção e na documentação.
+
+### Sistemas reais
+
+Só Fases 1 e 2, com resposta "n", em cópias com apenas os arquivos versionados. Os hashes das cópias não mudaram, e os repositórios originais ficaram intactos. O Horalis é o sistema de outro desafio do MBA. Os sistemas A e B são privados, em Laravel, por isso só aparecem números. O B, o maior, foi auditado por funcionalidade.
+
+| Versão | Sistema | Arquivos lidos | CRITICAL | HIGH | MEDIUM | LOW | Total |
+|---|---|---|---|---|---|---|---|
+| 0.6.0 | Horalis | 136 | 0 | 8 | 16 | 4 | 28 |
+| 0.6.0 | A | não confiável | 4 | 18 | 12 | 3 | 37 |
+| 0.6.0 | B, funcionalidade 1 | 84 | 3 | 10 | 15 | 3 | 31 |
+| 0.6.0 | B, funcionalidade 2 | 78 | 4 | 7 | 13 | 3 | 27 |
+| 0.6.0 | B, funcionalidade 3 | 86 | 3 | 6 | 10 | 3 | 22 |
+| 0.6.1 | A | 417 de 568 | 3 | 16 | 16 | 3 | 38 |
+| 0.6.1 | B, funcionalidade 3 | 88 | 1 | 3 | 10 | 3 | 17 |
+| 0.6.2 | B, funcionalidade 3 | 96 | 2 | 5 | 11 | 3 | 21 |
+| 0.6.2 | B, funcionalidade 3 | 97 | 4 | 4 | 8 | 2 | 18 |
+| 0.6.3 | A | 363 de 539 | 4 | 17 | 14 | 3 | 38 |
+| 0.6.5 | A | 327 de 550 | 3 | 13 | 14 | 2 | 32 |
+
+Validadores independentes conferiram no código 12 achados de cada auditoria da tabela abaixo: todos os CRITICAL e os demais por sorteio. As auditorias da 0.6.1, da 0.6.2 e da 0.6.5 não passaram por essa amostra. O limite era de 20% de falsos positivos.
+
+| Versão | Sistema | Confirmados | Parciais | Falsos | Falsos positivos |
+|---|---|---|---|---|---|
+| 0.6.0 | Horalis | 11 | 1 | 0 | 0% |
+| 0.6.0 | A | 6 | 5 | 1 | 8% |
+| 0.6.0 | B, funcionalidade 1 | 10 | 2 | 0 | 0% |
+| 0.6.0 | B, funcionalidade 2 | 9 | 3 | 0 | 0% |
+| 0.6.0 | B, funcionalidade 3 | 10 | 2 | 0 | 0% |
+| **0.6.0** | **Total** | **46** | **13** | **1** | **1,7%** |
+| 0.6.3 | A | 9 | 3 | 0 | 0% na amostra |
+
+"Parcial" é um problema real com algum detalhe errado. Na 0.6.0, os validadores contestaram 9 das 60 severidades, para mais e para menos. Nenhum dos 36 achados conferidos no sistema B ficou fora do escopo. Na 0.6.3, o relatório ainda tinha um achado falso já conhecido, que ficou fora da amostra. Na 0.6.5, ele saiu, e dois validadores conferiram 6 achados cada um, todos verdadeiros.
+
+A 0.6.6 não foi executada nos sistemas reais. Em relação à 0.6.5, só um parágrafo do `SKILL.md` mudou.
+
+Os números variam entre execuções iguais. O total de arquivos também, porque a skill decide o que conta como código da aplicação.
+
+### Três fases depois do escopo
+
+Com Claude Code 2.1.358 e o mesmo modelo.
+
+| Versão | Projeto | CRITICAL | HIGH | MEDIUM | LOW | Total | Corrigidos | Restantes |
+|---|---|---|---|---|---|---|---|---|
+| 0.6.1 | Controle em PHP | 5 | 8 | 8 | 2 | 23 | 23 | 0 |
+| 0.6.1 | C# em camadas, uma funcionalidade | 2 | 3 | 1 | 0 | 6 | 6 | 0 |
+| 0.6.3 | Controle em PHP | 4 | 9 | 7 | 2 | 22 | 22 | 0 |
+| 0.6.4 | Controle em PHP | 5 | 8 | 5 | 3 | 21 | 21 | 0 |
+| 0.6.5 | Controle em PHP | 4 | 10 | 5 | 2 | 21 | 21 | 0 |
+| 0.6.6 | Controle em PHP | 4 | 8 | 5 | 2 | 19 | 19 | 0 |
+
+As execuções no controle passaram nas 13 verificações automáticas. Os seis casos de teste das Fases 1 e 2 foram repetidos em cada versão, exceto a 0.6.2, e comparados com uma única execução da 0.5.4. Um subagente separado comparou o resultado da 0.6.1 com o gabarito: 18 de 18 problemas encontrados e corrigidos, sem achado falso. Em leitura estrita são 17 de 18. Não há como saber se a contagem da 0.5.3 usou o mesmo rigor. Na 0.6.5 e na 0.6.6 também foram 18 de 18 e nenhum achado falso, com 16 de 18 em leitura estrita. Nas duas, o relatório financeiro passou a aceitar só o `ADMIN_TOKEN` em produção, embora o README original peça apenas o login. É a regra da 0.5.2 para projetos com login e sem papéis, e a mudança é avisada na saída final.
+
+No C# com escopo, 49 de 53 respostas ficaram iguais às do original. As 4 diferentes são efeito das correções, e nenhum arquivo exclusivo das outras funcionalidades mudou.
+
+## Melhorias previstas para a próxima versão
+
+- **Pasta temporária exclusiva.** Em uma execução da 0.6.6, a skill usou por engano uma pasta temporária que já existia, de outra execução, e rodou nela a limpeza de bancos e logs. Não se sabe se havia algum arquivo desses. O código copiado ali ficou intacto, e a skill avisou no final. O guia de validação deve pedir uma pasta nova, com nome único.
+- **Dúvidas sobre APIs obsoletas.** Dois passos do AP15 mandam usar o que se sabe da biblioteca e anotar a dúvida. O texto deve seguir a regra geral do catálogo sobre comportamento não confirmado.
