@@ -38,6 +38,20 @@ Go through the code once per sweep. Looking for everything at once lets the loud
 | **Leftovers** | Look for unused imports, functions, constants and parameters, obscure names and loose numbers | AP16, AP17, AP18 |
 | **Rules** | Redo the math of each business rule with extreme cases | Functional Bugs |
 
+**Before recording a finding, try to prove it wrong.** Most errors in an audit are true problems with an exaggerated consequence:
+
+| What you are about to write | What to check first |
+|---|---|
+| The value reaches the database, the shell or the page untreated | What the framework or component does by default in the installed version: escaping, sanitizing, converting or validating the type. Judge each input type separately, because a date field may be safe where a text field is not |
+| It cannot be tested, it can only be tested over HTTP | Existing tests, dependencies already injected, and parts of the rule already extracted or that are pure calculation |
+| The operation deletes, blocks, fails or writes wrong data | The path to the end, including foreign keys, nullable columns, unique constraints and later steps, such as an approval |
+| Never, always, every, only, nowhere | A search over the whole project that supports the word. Otherwise, use a smaller claim |
+| A number of files or occurrences | The search that produced it, without matches that only look similar |
+
+When the answer depends on a library, look for it in the installed dependency, then in the official documentation or source of the locked version. If neither is available, what you remember about the library is a suspicion:
+- **Only a detail depends on it:** keep the finding, say what needs confirmation, and set the severity without that detail.
+- **The whole finding depends on it:** do not record it, at any severity. Mention it as a point to confirm in the Description of a related finding, because a false finding costs more than a late one.
+
 ## 3. CRITICAL
 
 ### AP01. Hardcoded credentials and secrets
@@ -49,6 +63,8 @@ Go through the code once per sweep. Looking for everything at once lets the loud
 - a key in a provider format, such as `sk_live_` or `AKIA`, or a `BEGIN PRIVATE KEY` block
 - a versioned `.env` file with real values
 
+**Confirm:** what the value opens and where it is used. A value equal to the user name, or one that only a local or test environment reads, is probably a placeholder. Cite it, say what suggests that, and do not let it raise the severity.
+**Severity:** CRITICAL when the value signs tokens or opens a real service. HIGH or MEDIUM when nothing shows it in use.
 **Why it matters:** whoever reads the repository gains the access, and the secret stays in the history even after being deleted.
 **Recommendation:** read it from the environment in a configuration module, block production startup if it is missing, and rotate the exposed secret.
 
@@ -85,10 +101,10 @@ Classify each endpoint by what it does:
 - an Authenticated or Administrator endpoint without a credential check
 - a route that executes received SQL, deletes data in bulk or changes configuration
 - a token that is predictable, unsigned, or issued and never checked
-- identity or role read from the body or URL without comparing it to the authenticated user
+- identity, role, or company in a multi-tenant system, read from the body, URL or header without comparing it to what the authenticated user may access
 - a public sign-up that accepts the role or privilege field
 
-**Severity:** CRITICAL. HIGH when authentication exists but a permission check of limited reach is missing.
+**Severity:** CRITICAL. HIGH when authentication exists but a permission check of limited reach is missing. Reaching another company's data by changing an identifier is not limited reach.
 **Why it matters:** anyone who can reach the server can perform the operation.
 **Recommendation:** authentication and authorization middleware per level. If the project has login, a signed token with expiration. If it has no login, or has login but no roles, the Administrator routes use an administrator token read from the environment.
 
@@ -323,6 +339,7 @@ These are not evidence of a Functional Bug:
 - Style preference without consequence, such as quotes or import order.
 - A simulated integration, such as a stub that stands in for a payment, email or messaging provider. The refactoring cannot connect a real provider, so listing it as a bug would leave a finding nobody can fix. Mention the simulation inside the finding it relates to, such as the magic value that decides the result or the coupling to the simulated service, and recommend isolating it behind a service with a name that makes the simulation obvious.
 - A valid value handled in a way that looks wrong only under an assumption the project does not state, such as which time zone the client meant in a date or whether extra precision should be refused. Changing it would alter or refuse requests that work today. If it matters, mention it as a suggestion inside a related finding, without a fix.
+- A limit the project does not define, such as a maximum duration, amount or length that no code, column, message or document mentions. Choosing one is a business decision, and enforcing it would refuse requests that work today. Mention it as a suggestion.
 - A missing feature nobody promised, such as pagination. Mention it inside another finding only if it makes the problem worse.
 - Absence of automated tests. Mention it in Impact when the architecture prevents them from existing.
 - A framework convention that looks odd outside of it.

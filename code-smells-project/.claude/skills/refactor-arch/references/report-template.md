@@ -51,7 +51,7 @@ Print the report as Markdown text. Only the header and the total go inside code 
 
 ## Filling it in
 
-**Files.** The same numbers as Phase 1. Round only the lines, using `~`.
+**Files.** The same numbers as Phase 1: files opened and read, not files covered by a search. If some were not read, write `<N> analyzed of <M>`. Round only the lines, using `~`.
 
 **File.** Path relative to the project root, with the exact lines of the problematic excerpt. Use `file:42` or `file:42-57`. Separate occurrences with commas and list them all, because whatever is missing here will be missed by the refactoring. If there are more than ten, cite the ten most important and give the total and a search that finds the others. Any count in the text must match the listed occurrences or that total. Point to the excerpt that has the problem, not to the whole function or file, unless the file itself is the problem, as in a God Class.
 
@@ -64,7 +64,7 @@ Print the report as Markdown text. Only the header and the total go inside code 
 **Recommendation.** An action Phase 3 can carry out: where to move, what to extract, which API to switch to.
 
 The user approves the refactoring based on this text, so recommend only what Phase 3 will really do. Its limits are:
-- The API contract stays: no new required field, no new refusal of valid requests that work today, no renamed field, no pagination. Data that is evidently invalid is refused with 400: the project already refuses it elsewhere, a required field is empty, the type cannot be used, or the number makes no sense, such as a negative quantity.
+- The API contract stays: no new required field, no new refusal of valid requests that work today, such as a maximum value, a format or a uniqueness rule the project does not define, no renamed field, no pagination. Data that is evidently invalid is refused with 400: the project already refuses it elsewhere, a required field is empty, the type cannot be used, or the number makes no sense, such as a negative quantity.
 - New access control applies in production, and protection that already exists stays in every mode. The exception is a route left open by mistake in a project that already protects the others: it is fixed in every mode. A project without login does not gain one: its sensitive routes start to require an administrator token read from the environment. A project with login and no roles does not gain roles: its Administrator routes start to require that same token in production.
 - Demonstration users stay in local mode, with a proper hash, and are not created in production.
 - The framework, the database and its driver stay, and no ORM is added. Password hashing uses what the project or the language already has.
@@ -85,7 +85,7 @@ A bigger improvement outside these limits, such as a uniqueness rule or a login,
 - The number of `###` headings per severity equals the Summary, and the sum equals the Total.
 - Every cited line was reopened and shows the described problem.
 - No finding repeats another in different words.
-- No unconfirmed suspicion is presented as fact.
+- No unconfirmed suspicion is presented as a finding. Look through the draft for phrases that admit doubt, such as "to be confirmed", "as far as I know" or "depends on whether the library". If the harm in Impact only exists when that doubt is resolved one way, take the finding out and mention the point in a related one. Writing the doubt down does not make up for the finding being false.
 - There is at least one architecture finding, not only code findings. If the architecture is truly adequate, say so in one sentence after the Summary.
 
 If the project has few problems, deliver a short report. Do not invent findings to make it look complete.

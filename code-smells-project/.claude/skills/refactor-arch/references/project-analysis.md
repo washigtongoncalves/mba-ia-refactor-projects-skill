@@ -86,7 +86,7 @@ Read everything whenever it fits. When it does not, follow this order, which put
 4. services, queues and integrations
 5. utilities and the rest, starting with the largest files
 
-Run text searches for the catalog signals over whatever is not read in full. In the report, state what was left out and what was only searched.
+Run text searches for the catalog signals over whatever is not read in full. A file counts as analyzed only if you opened and read it. One that only went through a search does not count, because the reader would trust a coverage that did not happen. Write `<N> files analyzed of <M>` in the summary and in the report, where `<M>` is the total from the inventory, and keep the list of what you read as you go. In the report, state what was left out and what was only searched, and suggest auditing one feature at a time with `/refactor-arch <feature>`, which reads each one in full.
 
 If the repository holds several projects, audit the one in the current directory. If there is more than one backend there, say which one you chose and why.
 
