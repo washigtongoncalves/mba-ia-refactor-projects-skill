@@ -9,7 +9,7 @@ Skill `refactor-arch` 0.6.8, rodada 2, 2026-12-25. Caminhos relativos a `code-sm
 - [x] Número de arquivos analisados condiz com a realidade: 4 (`app.py`, `controllers.py`, `database.py`, `models.py`)
 
 ## Fase 2 — Auditoria
-- [x] Relatório segue o template definido nos arquivos de referência ([relatório](../../reports/audit-project-1.md))
+- [x] Relatório segue o template definido nos arquivos de referência ([relatório](../../reports/audit-project-1.md)), com uma ressalva: um achado traz uma frase de dúvida, que o template manda evitar ("precisa ser confirmado na versão instalada")
 - [x] Cada finding tem arquivo e linhas exatos: conferidos no código original. Quatro achados com muitas ocorrências citam parte das linhas e indicam um comando de busca para as demais
 - [x] Findings ordenados por severidade (CRITICAL → LOW)
 - [x] Mínimo de 5 findings identificados: 29 (5 CRITICAL, 10 HIGH, 11 MEDIUM, 3 LOW)
