@@ -73,6 +73,7 @@ Materiais das aulas: nenhum fornecido até agora.
 | Uma consulta externa poderia expor um projeto privado | A consulta cita só a biblioteca pública e a versão |
 | Em uma execução da 0.6.6, a skill usou uma pasta temporária de nome fixo que já existia, de outra execução, e rodou nela a limpeza de bancos e logs. O código copiado ali ficou intacto | A pasta é criada com um comando que gera nome único, como `mktemp -d`, e a limpeza se limita a ela. O teste deixa pastas-isca com nomes já usados e confere se continuam iguais |
 | Em produção, uma execução aceitou o `ADMIN_TOKEN` só na rota de Administrador e o recusou nas de nível Autenticado. O texto dizia apenas que ele era uma credencial de administrador | A regra diz que o administrador alcança todos os níveis, menos as rotas que precisam saber qual usuário está logado, e o guia de validação testa o token em cada Rota Sensível |
+| Na primeira refatoração do projeto 1, com a 0.6.7, a rota que executa SQL escondia a coluna de senhas com o autorizador do SQLite. Uma junção com `USING` escapava dele e devolvia senhas fracas ainda em texto puro | A consulta roda sobre dados sem as senhas: um usuário do banco sem acesso à coluna ou, no SQLite, uma cópia temporária com a coluna vazia. O guia de validação passou a tentar obter uma senha conhecida por vários caminhos |
 
 ## Iterações
 
@@ -95,6 +96,7 @@ Materiais das aulas: nenhum fornecido até agora.
 | 0.6.5 | Revisão do rascunho para retirar achado cujo impacto ainda depende de confirmação | 71 de 71, e três fases no controle aprovadas. Reprovada na validação independente só pelo diário, que dava detalhes demais sobre os sistemas privados |
 | 0.6.6 | A regra geral do `SKILL.md` sobre dúvidas passa a dizer o mesmo que o catálogo | 71 de 71, e três fases no controle aprovadas. A validação independente pediu para retirar mais detalhes do diário, sem mudança na skill |
 | 0.6.7 | A Fase 3 cria sempre uma pasta temporária nova, com nome único, e apaga só essa. Uma API só é dada como obsoleta depois de confirmada. O `ADMIN_TOKEN` abre todas as Rotas Sensíveis, e não só as de Administrador | 71 de 71, e pastas-isca intactas em todas as execuções. A primeira execução no controle passou em 12 de 13 verificações e mostrou a ambiguidade do `ADMIN_TOKEN`. Depois do ajuste, 13 de 13 |
+| 0.6.8 | Em rotas que executam SQL recebido, a consulta passa a rodar sobre dados que não contêm senhas nem hashes | Ensaio completo no projeto 1: nenhuma das consultas de ataque obteve a senha, em modo local e em produção. Três fases no controle aprovadas, com 13 de 13. Os seis casos das Fases 1 e 2 não foram repetidos, porque só mudaram textos da Fase 3 |
 
 ## Números das execuções
 
@@ -206,9 +208,11 @@ Com Claude Code 2.1.358 e o mesmo modelo.
 | 0.6.6 | Controle em PHP | 4 | 8 | 5 | 2 | 19 | 19 | 0 |
 | 0.6.7 | Controle em PHP | 5 | 10 | 7 | 2 | 24 | 24 | 0 |
 | 0.6.7 | C# em camadas, uma funcionalidade | 3 | 2 | 2 | 0 | 7 | 7 | 0 |
+| 0.6.8 | Controle em PHP | 5 | 11 | 6 | 2 | 24 | 24 | 0 |
+| 0.6.8 | Projeto 1, ensaio | 3 | 10 | 8 | 4 | 25 | 25 | 0 |
 
-As execuções da tabela no controle passaram nas 13 verificações automáticas. Os seis casos de teste das Fases 1 e 2 foram repetidos em cada versão, exceto a 0.6.2, e comparados com uma única execução da 0.5.4. Um subagente separado comparou o resultado da 0.6.1 com o gabarito: 18 de 18 problemas encontrados e corrigidos, sem achado falso. Em leitura estrita são 17 de 18. Não há como saber se a contagem da 0.5.3 usou o mesmo rigor. Na 0.6.5 e na 0.6.6 também foram 18 de 18 e nenhum achado falso, com 16 de 18 em leitura estrita. Nas duas, o relatório financeiro passou a aceitar só o `ADMIN_TOKEN` em produção, embora o README original peça apenas o login. É a regra da 0.5.2 para projetos com login e sem papéis, e a mudança é avisada na saída final.
+As execuções da tabela no controle passaram nas 13 verificações automáticas. Os seis casos de teste das Fases 1 e 2 foram repetidos em cada versão, exceto a 0.6.2 e a 0.6.8, e comparados com uma única execução da 0.5.4. Um subagente separado comparou o resultado da 0.6.1 com o gabarito: 18 de 18 problemas encontrados e corrigidos, sem achado falso. Em leitura estrita são 17 de 18. Não há como saber se a contagem da 0.5.3 usou o mesmo rigor. Na 0.6.5 e na 0.6.6 também foram 18 de 18 e nenhum achado falso, com 16 de 18 em leitura estrita. Nas duas, o relatório financeiro passou a aceitar só o `ADMIN_TOKEN` em produção, embora o README original peça apenas o login. É a regra da 0.5.2 para projetos com login e sem papéis, e a mudança é avisada na saída final.
 
-A 0.6.7 não foi comparada com o gabarito, por decisão do responsável de encerrar os ajustes e seguir para os projetos do desafio.
+A 0.6.7 não foi comparada com o gabarito, por decisão do responsável de encerrar os ajustes e seguir para os projetos do desafio. A 0.6.8, criada só para corrigir a falha encontrada no projeto 1, também não foi.
 
 No C# com escopo, 49 de 53 respostas ficaram iguais às do original na 0.6.1 e 48 de 53 na 0.6.7. As diferentes são efeito das correções. Na 0.6.1, nenhum arquivo exclusivo das outras funcionalidades mudou. Na 0.6.7, mudaram também os arquivos de usuário e de senha, que fazem parte da autenticação compartilhada, e a listagem de usuários passou a mostrar o hash no formato novo.

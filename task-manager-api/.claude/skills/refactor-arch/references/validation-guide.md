@@ -96,6 +96,7 @@ Go through **every** endpoint in the list from Phase 1, not a sample.
 - **Simultaneous requests:** send the same critical operation in parallel and check totals and limits.
 - **Number of queries:** count them in the endpoints that had N+1 and confirm that the number does not grow with the data.
 - **Logs:** search for passwords, tokens, card numbers and secrets after running the sequence.
+- **Received SQL:** in a route that runs it, use a database with a known password in the old format and try to get it in every mode: direct read, alias, subquery, `UNION`, comparison in `WHERE`, and a list of guesses joined with `USING` and with `NATURAL JOIN`, also naming the schema. No query may return the password or tell a right guess from a wrong one.
 - **Address:** in local mode, confirm that the application listens only on `127.0.0.1`, including when the framework's address variable asks for `0.0.0.0`.
 - **Auxiliary commands:** run seeds and migrations with the original command.
 - **Deprecation notices:** start with warnings turned on, when the language allows it.
