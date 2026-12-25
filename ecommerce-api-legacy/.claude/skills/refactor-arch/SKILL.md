@@ -4,7 +4,7 @@ description: Analyzes, audits and refactors the architecture of a backend projec
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep
 metadata:
-  version: 0.6.6
+  version: 0.6.7
 ---
 
 # Architecture audit and refactoring to MVC
@@ -77,4 +77,4 @@ Only starts after the "y". It ends with the application running, the responses c
 6. **Audit the final code** with the same catalog and mark each finding in the report as fixed or remaining, proving each one as the validation guide describes. The goal is zero remaining.
 7. **Clean up and print the final output** in the format given in the validation guide, stating only what was really checked.
 
-Do not commit, push or change anything outside the project folder and the temporary folder. The user reviews the result before versioning it.
+Do not commit, push or change anything outside the project folder and the temporary folder created in this run. The user reviews the result before versioning it.

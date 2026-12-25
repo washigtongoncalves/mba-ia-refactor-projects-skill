@@ -16,7 +16,9 @@ Goal: prove, by running it, that the application still works and that the findin
 
 ## 1. Prepare the workspace
 
-Create a temporary folder outside the project and keep in it:
+Create a **new** temporary folder outside the project, with a command that generates a unique name, such as `mktemp -d`. A fixed name, such as `refactor-work`, may already belong to another run or to the user, and preparing or cleaning the tests there would destroy their files. Note the full path it returns and use it in every command, because a variable may not survive from one command to the next.
+
+Keep in this folder:
 - **`original/`**: a full copy of the project before any edit. It is used for the comparison and for going back if something goes wrong.
 - the environments and dependencies installed for the tests
 - the recorded responses
@@ -83,7 +85,7 @@ With `APP_ENV=production` and a temporary database:
 | Sensitive route with an invalid, altered or expired token | 401 |
 | Another user's data with a regular user's token | 403 |
 | Administrator route with a regular user's token | 403 |
-| Same route with `ADMIN_TOKEN` | Works |
+| **Each** sensitive route with `ADMIN_TOKEN`, including the Authenticated ones | Works, except where the route needs to know the logged-in user |
 | Sign-up or update asking for a privilege | 403 |
 
 Go through **every** endpoint in the list from Phase 1, not a sample.
@@ -119,7 +121,7 @@ If a regression cannot be solved, restore that part from `original/` and record 
 
 ## 8. Clean up
 
-Stop only the processes you started, including build servers and watchers that a tool left running because of you. Delete the temporary folder, with one exception: if the project is not under version control, keep `original/`, tell the user where it is and that it contains the old secrets, because it is the only way back. Remove also from the project everything the tests created: databases, logs, caches, environments and installed dependencies that were not there before. Do not commit or push: the user reviews the changes first.
+Stop only the processes you started, including build servers and watchers that a tool left running because of you. Delete the temporary folder created in this run, by its full path, and no other, even if another one looks like a leftover. There is one exception: if the project is not under version control, keep `original/`, tell the user where it is and that it contains the old secrets, because it is the only way back. Remove also from the project everything the tests created: databases, logs, caches, environments and installed dependencies that were not there before. Do not commit or push: the user reviews the changes first.
 
 ## 9. Final output
 

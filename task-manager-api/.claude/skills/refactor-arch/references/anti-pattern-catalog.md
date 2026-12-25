@@ -237,9 +237,9 @@ Classify each endpoint by what it does:
 **How to detect:**
 1. Note the version of the language and libraries.
 2. Look for the calls in the table that apply to this stack.
-3. For other library calls, use what you know about the change history of the installed version. The table gives examples, not the full list.
+3. The table gives examples, not the full list. For other calls, what you know about the library's change history tells you where to look, but it does not prove the deprecation. Confirm it as section 2 describes: a deprecation notice in the installed dependency, then the official documentation or source of the locked version.
 4. Check the deprecation notices recorded in the lockfile, when there is one, and report them only if they affect a direct dependency or point to a known vulnerability.
-5. State since when the API is deprecated, its modern equivalent and how many times it appears. If unsure about the version, say it needs to be confirmed.
+5. State since when the API is deprecated, its modern equivalent and how many times it appears. If the deprecation is confirmed and only a detail is not, such as the version it started in, say what needs confirmation. If the deprecation itself is not confirmed, do not record it.
 
 | Stack | Deprecated API | Modern equivalent |
 |---|---|---|
