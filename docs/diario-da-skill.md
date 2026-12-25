@@ -541,3 +541,9 @@ Em 2026-12-25, o responsável aceitou estes limites, sem mudança na skill nem n
 - **Projeto 2:** senha numérica no log, na corrida entre checkout e exclusão.
 - **Projeto 3:** token válido depois da troca de senha, depurador ligado por `flask run` com `FLASK_DEBUG=1` e falha possível na primeira inicialização simultânea com banco vazio.
 - **Projetos 1 e 3:** tempo do login, entradas enormes com 500, como no original, e READMEs das pastas sem o aviso sobre o banco.
+
+## README mais curto (2026-12-25)
+
+A pedido do responsável, o README da raiz ficou só com o que o enunciado exige. O detalhe foi para [`docs/extras/`](extras/), com o mesmo texto e os links ajustados: [análise manual](extras/analise-manual.md), [construção da skill](extras/construcao-da-skill.md), [resultados](extras/resultados.md) e [execução](extras/execucao.md).
+
+As seções anteriores deste diário descrevem o README como estava antes. Os comandos de produção com banco separado, o `set -m`, o exemplo de comparação e as listas de exceções e limites, que elas citam, estão agora nesses arquivos.
