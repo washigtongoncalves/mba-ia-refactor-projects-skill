@@ -1,6 +1,6 @@
 # Execução em detalhe
 
-Complemento da seção [Como Executar](../../README.md#como-executar) do README: Produção, comandos em bloco único, repetição da refatoração e comparação com o original.
+Complemento da seção [Como Executar](../../README.md#como-executar) do README: Produção, comandos em bloco único, repetição da refatoração e comparação com o original. Os termos em maiúsculas, como Rotas Sensíveis, estão no [glossário](../../GLOSSARY.md).
 
 ## Os dois modos
 

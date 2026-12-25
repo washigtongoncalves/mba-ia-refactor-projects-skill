@@ -36,7 +36,7 @@ API de cursos com checkout em Node.js/Express.
 | CRITICAL | Rotas administrativas abertas a qualquer pessoa | qualquer um vê o faturamento ou apaga usuários |
 | HIGH | Operações de vários passos sem transação, presas na rota | uma falha no meio deixa matrícula sem pagamento |
 | HIGH | Estado global mutável | o cache cresce sem limite e nunca é lido |
-| MEDIUM | Consultas N+1 no relatório financeiro | 10 cursos com 50 alunos geram 1.011 consultas |
+| MEDIUM | Consultas N+1 no relatório financeiro | 10 cursos com 50 alunos cada geram 1.011 consultas |
 | MEDIUM | Entrada sem validação de tipo e erros ignorados | um cartão enviado como número derruba o servidor |
 | LOW | Nomes que não dizem o que guardam | `u`, `e`, `p`, `cid` e `cc` no fluxo mais importante do sistema |
 | LOW | Valores mágicos e import sem uso | a regra que aprova o pagamento parece um detalhe de texto |
@@ -117,7 +117,7 @@ Foram 18 versões, da 0.1.0 à 0.6.8, a que gerou a entrega. O detalhe está em 
 | 2. `ecommerce-api-legacy` | [`audit-project-2.md`](reports/audit-project-2.md) | 4 | 7 | 3 | 3 | 17 |
 | 3. `task-manager-api` | [`audit-project-3.md`](reports/audit-project-3.md) | 4 | 5 | 10 | 3 | 22 |
 
-Todos os problemas da Análise Manual foram encontrados. As credenciais no código saíram como HIGH, e não CRITICAL, porque a skill não viu os valores em uso; cada relatório explica o motivo.
+Todos os problemas da Análise Manual foram encontrados. As credenciais no código saíram como HIGH, e não CRITICAL, porque a skill não viu os valores assinando tokens nem abrindo um serviço real; cada relatório explica o motivo.
 
 ### Estrutura antes e depois
 
@@ -184,7 +184,7 @@ $ GET /tasks/stats
 
 ### Ressalvas
 
-- **Restantes:** a skill informou zero nos três projetos, mas a conferência encontrou validação de entrada corrigida só em parte nos projetos 2 e 3. O projeto 1 inicia em produção sem o `ADMIN_TOKEN`, ao contrário do que a skill manda.
+- **Restantes:** a skill informou zero nos três projetos, mas a conferência encontrou validação de entrada corrigida só em parte nos projetos 2 e 3. O projeto 1 inicia em produção sem o `ADMIN_TOKEN`, ao contrário do que a skill manda, e passou a dar erro em alguns casos extremos, como um ID com mais de 300 dígitos.
 - **Respostas que mudam de propósito:** senhas e segredos saem das respostas, entradas inválidas passam a receber 400 ou 404, e bugs evidentes foram corrigidos.
 - **Relatórios:** estão como a skill os imprimiu, e os erros de texto conhecidos estão registrados à parte.
 - **Usuários de demonstração:** as senhas deles continuam no código, porque só existem na execução local.
@@ -197,7 +197,7 @@ A lista completa de mudanças, falhas e limites está em [Resultados em detalhe]
 
 - [Claude Code](https://code.claude.com/docs/en/overview) instalado e com login, para executar a skill
 - Git, `bash` e `curl`
-- Python 3 com `venv` (projetos 1 e 3)
+- Python 3 com `venv` (projetos 1 e 3, e o comparador)
 - Node.js 22 ou mais recente, com npm (projeto 2)
 
 Testado no Ubuntu 24.04 (WSL2), com Claude Code 2.1.358, Python 3.12.3 e Node.js 24.15.0.
@@ -209,10 +209,10 @@ cd mba-ia-refactor-projects-skill
 
 ### Executar a skill
 
-O código deste repositório já está refatorado. Antes de executar a skill, restaure o código original, na raiz do repositório:
+O código deste repositório já está refatorado. Antes de executar a skill, restaure o código original (commit `6d1ce62`), na raiz do repositório:
 
 > [!CAUTION]
-> Os comandos descartam as alterações locais dos três projetos e apagam os arquivos não versionados deles, como `.env`, bancos e `node_modules`.
+> Os comandos descartam as alterações locais dos três projetos e apagam os arquivos não versionados deles, como `.env`, bancos e `node_modules`. O código original fica preparado no índice do Git: não faça commit por engano.
 
 ```bash
 for P in code-smells-project ecommerce-api-legacy task-manager-api; do
@@ -221,7 +221,7 @@ for P in code-smells-project ecommerce-api-legacy task-manager-api; do
 done
 ```
 
-Execute a skill em um projeto por vez. Ela para em `[y/n]`: responda `y` para refatorar ou `n` para sair sem alterar nada.
+Execute a skill em um projeto por vez e saia do Claude Code antes de passar ao próximo. Ela para em `[y/n]`: responda `y` para refatorar ou `n` para sair sem alterar nada.
 
 ```bash
 # Projeto 1
@@ -237,11 +237,11 @@ cd ../task-manager-api
 claude "/refactor-arch"
 ```
 
-Para voltar ao código refatorado desta entrega, suba à raiz com `cd ..` e repita o primeiro bloco com `--source=HEAD` no lugar de `--source=6d1ce62`.
+Para voltar ao código refatorado desta entrega, suba à raiz com `cd ..` e repita o bloco de restauração com `--source=HEAD` no lugar de `--source=6d1ce62`.
 
 ### Rodar as aplicações
 
-Rode cada projeto a partir da raiz do repositório e encerre com `Ctrl+C`. Na execução local, os endpoints respondem sem credencial, só em `127.0.0.1`.
+Rode um projeto por vez, sempre a partir da raiz do repositório (`cd ..` entre eles), e encerre com `Ctrl+C`. Na execução local, os endpoints respondem sem credencial, só em `127.0.0.1`.
 
 **Projeto 1**, em `http://127.0.0.1:5000`:
 
@@ -260,7 +260,7 @@ npm install
 npm start
 ```
 
-**Projeto 3**, em `http://127.0.0.1:5000`:
+**Projeto 3**, em `http://127.0.0.1:5000`. O `seed.py` apaga os dados do banco e grava os de exemplo:
 
 ```bash
 cd task-manager-api

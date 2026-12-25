@@ -1,6 +1,6 @@
 # Resultados em detalhe
 
-Complemento da seção [Resultados](../../README.md#resultados) do README.
+Complemento da seção [Resultados](../../README.md#resultados) do README. Os termos em maiúsculas, como Contrato Observável, estão no [glossário](../../GLOSSARY.md).
 
 ## Achados por severidade
 
@@ -12,7 +12,7 @@ Complemento da seção [Resultados](../../README.md#resultados) do README.
 
 Os relatórios estão como a skill os imprimiu, com erros ou falhas de conteúdo conhecidos. O do projeto 1 traz uma frase de dúvida, que o template manda evitar ([checklist](../evidencias/code-smells-project-checklist.md)), e uma afirmação errada: diz que nove dos comandos SQL não são exploráveis, e pelo menos dois são. A Fase 3 corrigiu os dois. O detalhe está no diário ([projeto 1](../diario-da-skill.md#afirmação-errada-do-relatório), [projeto 2](../diario-da-skill.md#duas-falhas-do-relatório), [projeto 3](../diario-da-skill.md#erros-encontrados-no-relatório)). Antes do "y", pediram-se ajustes nas recomendações; os relatórios salvos são os originais.
 
-**Credenciais no código:** são CRITICAL no exemplo do enunciado e entram em itens CRITICAL da análise manual (1.3, 2.2 e 3.2), mas saíram como HIGH nos três relatórios. A skill só usa CRITICAL quando o valor assina tokens ou abre um serviço real, e cada relatório explica que não viu isso no código. As exposições de senhas dos usuários têm achados CRITICAL próprios.
+**Credenciais no código:** são CRITICAL no exemplo do enunciado e entram em itens CRITICAL da análise manual ([1.3, 2.2 e 3.2](analise-manual.md)), mas saíram como HIGH nos três relatórios. A skill só usa CRITICAL quando o valor assina tokens ou abre um serviço real, e cada relatório explica que não viu isso no código. As exposições de senhas dos usuários têm achados CRITICAL próprios.
 
 Cada execução pausou com `Phase 2 complete. Proceed with refactoring (Phase 3)? [y/n]`, sem arquivos alterados. Pediu-se um ajuste, a skill perguntou de novo e recebeu o "y": [projeto 1](../evidencias/code-smells-project-confirmacao.md), [projeto 2](../evidencias/ecommerce-api-legacy-confirmacao.md), [projeto 3](../evidencias/task-manager-api-confirmacao.md).
 
