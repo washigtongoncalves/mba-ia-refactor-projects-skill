@@ -58,7 +58,7 @@ Materiais das aulas: nenhum fornecido até agora.
 | Uma dependência indireta sem manutenção, mas sem falha conhecida, contava como achado restante | O trabalho termina quando as dependências diretas estão na versão compatível mais nova e não há vulnerabilidade conhecida |
 | O resumo "0 restantes" escondia correções que só valem em produção | Linhas próprias para o que depende do modo produção e para as exceções aceitas |
 | Um achado de validação foi dado como corrigido, mas a rota ainda aceitava texto vazio. A regra contra restrições novas pesou mais que a de dado inválido | Definição do que conta como dado inválido, e um achado só é corrigido quando todos os trechos citados mudaram e a entrada do relatório foi testada na versão final |
-| Projeto com login e sem papéis ficou sem nível Administrador: qualquer conta lia o relatório financeiro em produção | Nesse caso, as rotas de Administrador aceitam só o `ADMIN_TOKEN` em produção, sem criar papéis |
+| Projeto com login e sem papéis ficou sem nível Administrador: qualquer conta lia dados restritos em produção | Nesse caso, as rotas de Administrador aceitam só o `ADMIN_TOKEN` em produção, sem criar papéis |
 | Ao centralizar o tratamento de erros, três mensagens próprias de falha no banco viraram uma genérica | As falhas internas entram na sequência gravada, provocadas nas duas versões, e cada mensagem é mantida |
 | Um horário com fuso passou a ser recusado com base em uma suposição | Recusar uma requisição que funcionava exige evidência explícita. Sem ela, vira sugestão. A regra precisou ir também para as referências da Fase 2, porque o relatório já recomendava a mudança |
 | A contagem de arquivos SQL era ambígua | Arquivos SQL que criam ou alteram o banco contam como código |
@@ -90,7 +90,7 @@ Materiais das aulas: nenhum fornecido até agora.
 | 0.5.4 | Quatro casos de borda do `http_contract.py` apontados pelo validador: motivo vazio, resposta cortada, aplicação fora do ar e aviso de que um motivo vale para a requisição inteira | Script testado à parte. As instruções da skill são as mesmas da 0.5.3 |
 | 0.6.0 | Escopo opcional por funcionalidade | 71 de 71 verificações automáticas em seis casos, três deles com escopo, uma execução por caso. A 0.5.4 passou em 64. Cinco auditorias em sistemas reais, com 1 achado falso em 60 conferidos |
 | 0.6.1 | Contagem só do que foi lido, citações reabertas no final, tentativa de derrubar cada achado e critérios de severidade | 71 de 71. Três fases no controle em PHP e Fase 3 com escopo em C# aprovadas. Duas auditorias nos dois sistemas Laravel privados |
-| 0.6.2 | Achado que depende inteiro de algo não confirmado não é registrado; instruções de busca do escopo mais claras | Duas auditorias nos dois sistemas Laravel privados. Uma terceira foi interrompida pelo limite de uso, sem relatório |
+| 0.6.2 | Achado que depende inteiro de algo não confirmado não é registrado; instruções de busca do escopo mais claras | Duas auditorias em um dos dois sistemas Laravel privados. Uma terceira foi interrompida pelo limite de uso, sem relatório |
 | 0.6.3 | Consulta externa sem dados do projeto; total de arquivos do projeto tratado como aproximado | 69 de 71. Um Bug Funcional do projeto em Flask não apareceu em 1 de 4 execuções, por variação, e a lista de tabelas de um escopo trouxe uma que só a base comum usa. No controle, surgiu um limite que o projeto não define |
 | 0.6.4 | Limite não definido pelo projeto não é achado; tabelas da base comum fora da lista do escopo | 71 de 71, e três fases no controle sem limite novo |
 | 0.6.5 | Revisão do rascunho para retirar achado cujo impacto ainda depende de confirmação | 71 de 71, e três fases no controle aprovadas. Reprovada na validação independente só pelo diário, que dava detalhes demais sobre os dois sistemas Laravel privados |
@@ -296,10 +296,11 @@ Os corrigidos e restantes são os que a skill informou. Na conferência própria
 
 - **Comparação local:** 67 sequências de requisições no original e no resultado; 36 iguais e 31 diferentes. Os exemplos abaixo não esgotam as diferenças.
   - **Entrada que derrubava o processo:** cartão que seja número diferente de zero, lista, objeto ou `true` e, em conta nova, `pwd` que seja número diferente de zero, `true` ou objeto passam a dar 400.
-  - **Entrada que dava 200 e agora dá 400:** `usr` em branco, lista, objeto ou `true`; `eml` em branco, lista, objeto ou `true`; `c_id` igual a `true`; `pwd` lista em conta nova, com cartão aprovado.
+  - **Entrada que dava 200 e agora dá 400:** `usr` em branco, lista, objeto ou `true`; `eml` em branco, lista, objeto ou `true`; `c_id` igual a `true`; `pwd` lista em conta nova, com cartão aprovado. Os casos de `usr` valem também para conta existente, em que o original ignorava o nome.
   - **Outros status e mensagens:** `c_id` só com espaços, lista ou objeto vai de 404 para 400; cartão só com espaços, e `pwd` lista em conta nova com cartão recusado, vão de `Pagamento recusado` para `Bad Request`.
   - **Pagamento recusado:** não grava mais nada. No original, um comprador novo ficava cadastrado, sem matrícula, e uma compra posterior com o mesmo e-mail usava o nome da primeira tentativa.
   - **Bugs Funcionais:** a exclusão remove matrículas e pagamentos, a receita diminui e a mensagem mudou. Usuário inexistente continua 200.
+  - **Ordem do relatório:** fixa. No original, a ordem dos cursos varia, mesmo sem carga.
   - **Páginas de erro do Express:** sem stack trace.
 - **Produção:** sem `ADMIN_TOKEN`, vazio ou só com espaços, não inicia. Com ele, relatório e exclusão deram 403 sem token e com token errado, também com barra no final e com o caminho em maiúsculas, e o relatório também com `HEAD`. O checkout é público. Com banco novo, existem os dois cursos, sem o usuário de demonstração, e o checkout funciona.
 - **Transação:** falhas provocadas no `BEGIN`, na gravação de usuário, matrícula, pagamento e auditoria, e no `COMMIT` não deixaram registro. Foram 400 checkouts e 60 relatórios, com até 60 requisições ao mesmo tempo, e depois 200 checkouts junto com 99 exclusões: não houve órfão nem e-mail duplicado.
@@ -508,15 +509,22 @@ Seis subagentes independentes conferiram a `main` ao mesmo tempo: um por projeto
 
 **Primeira rodada.** Cinco aprovaram. O do README e dos relatórios reprovou por um motivo de texto: a [afirmação errada do relatório do projeto 1](#afirmação-errada-do-relatório) não estava registrada. Nenhum requisito do enunciado falhou, e nem o código nem a skill mudaram.
 
-Os achados abaixo não estavam registrados. Os do projeto 1 e o do banco local foram reproduzidos fora dos validadores:
+**Segunda rodada, com seis subagentes novos.** Quatro aprovaram. Dois reprovaram, só por texto: o limite do ID enorme estava errado aqui e no README, a frase sobre as auditorias da 0.6.2 estava errada aqui, e o README prometia uma única diferença no exemplo de comparação do projeto 2, quando podem ser duas.
 
-- **ID enorme no endereço, projeto 1.** Com 309 dígitos ou mais, as rotas de produtos, usuários e pedidos que recebem um ID respondem 500; com 308, respondem como antes. O original dava 404 ou 200. Em produção, `GET /produtos/<id>` é pública. Nenhum dado é exposto ou alterado. A causa é a conversão para `float` em `src/models/validacao.py`.
-- **Tempo do login, projeto 1.** Cerca de 57 ms com conta e 1 ms sem conta, porque o hash só é calculado quando a conta existe. No original, menos de 1 ms nos dois casos.
-- **`ADMIN_TOKEN` com acento, projeto 1.** Enviado em UTF-8, recebe 401.
-- **Banco local reutilizado em produção, projetos 1 e 3.** Os READMEs das pastas não avisam para trocar o arquivo do banco. Quem segue só um deles nos dois modos fica com o administrador de demonstração, de senha conhecida, ativo em produção. O README da raiz avisa e usa bancos separados. O teste próprio foi no projeto 1; no projeto 3, o caso é relato do validador.
-- **Contagem de senhas antigas, projeto 1.** O README da pasta usa o programa `sqlite3`, que pode não estar instalado.
-- **Pasta de execução, projeto 3.** Iniciado de outra pasta, usa o `instance/` da pasta atual, como no original.
+Os achados abaixo não estavam registrados antes das duas rodadas. Foram reproduzidos fora dos validadores, salvo onde indicado:
+
+- **ID enorme no endereço, projeto 1.** Acima do maior `float`, cerca de 1,8 × 10³⁰⁸, e com até 4.300 dígitos, as rotas de produtos, usuários e pedidos que recebem um ID respondem 500. Fora dessa faixa, respondem como no original, que dava 404 ou 200. Em produção, `GET /produtos/<id>` é pública. Nenhum dado é exposto ou alterado. A causa é a conversão para `float` em `src/models/validacao.py`.
+- **Tempo do login, projetos 1 e 3.** Cerca de 60 a 80 ms com conta e 1 a 2 ms sem conta, porque o hash só é calculado quando a conta existe. No original, menos de 2 ms nos dois casos.
+- **`ADMIN_TOKEN` com acento, projeto 1.** Enviado em UTF-8, recebe 401, ou 403 em `/admin/*`. Em Latin-1, é aceito.
+- **Banco local reutilizado em produção, projetos 1 e 3.** Os READMEs das pastas não avisam para trocar o arquivo do banco. Quem segue só um deles nos dois modos fica com o administrador de demonstração, de senha conhecida, ativo em produção. O README da raiz avisa e usa bancos separados. O teste próprio foi no projeto 1; no projeto 3, o caso é relato dos validadores.
+- **`/admin/query` recusa leituras por `PRAGMA`, projeto 1.** `PRAGMA user_version`, `PRAGMA integrity_check` e `SELECT * FROM pragma_user_version` passam de 200 para 400. `PRAGMA table_info` e `PRAGMA table_list` continuam funcionando.
+- **Porta inválida, projeto 1.** `PORT=99999` não é recusada, e a aplicação escuta em outra porta (34463 no teste).
+- **Entradas enormes, projeto 1.** JSON com 100 mil colchetes no login e busca de 60 mil caracteres respondem 500, como no original.
+- **Depurador em produção, projeto 3.** `flask run` com `FLASK_DEBUG=1` liga o depurador, e `/console` responde 200, protegido por PIN. Com `python app.py`, dá 404. O README da pasta diz "sempre desligado".
+- **Comandos do projeto 2 rodados como script.** O `kill` encerrava só o `npm`, o servidor local continuava no ar e a chamada de produção sem token respondia 200. Colados no terminal, funcionavam. O README da raiz passou a usar `set -m`.
+- **Contagem de senhas antigas, projeto 1.** O README da pasta usa o programa `sqlite3`, que pode não estar instalado (relato dos validadores).
+- **Pasta de execução, projeto 3.** Iniciado de outra pasta, usa o `instance/` da pasta atual, como no original (relato dos validadores).
 
 O projeto 1 também foi testado com `gunicorn`, com 3 processos e `app:create_app()`: as listagens e a criação de um pedido responderam.
 
-Na skill, o validador apontou melhorias que não foram aplicadas: o exemplo em Python de validação numérica aceita `NaN` e infinito; o texto sobre a falta do `ADMIN_TOKEN` é ambíguo; a tabela de validação espera 401 onde outra referência manda responder 403 em projeto sem login; e o `http_contract.py` não compara cabeçalhos CORS.
+Na skill, os validadores apontaram melhorias que não foram aplicadas: o exemplo em Python de validação numérica aceita `NaN` e infinito; os exemplos de leitura de segredo aceitam um valor só com espaços; o exemplo de cache com limite descarta outra entrada ao regravar uma chave existente; o texto sobre a falta do `ADMIN_TOKEN` é ambíguo; a tabela de validação espera 401 onde outra referência manda responder 403 em projeto sem login; e o `http_contract.py` não compara cabeçalhos CORS.
