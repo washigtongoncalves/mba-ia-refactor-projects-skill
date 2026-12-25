@@ -412,6 +412,8 @@ O usuário também foi informado, sem pedido de decisão, de que passam a ser re
 
 ### Limites a informar no pull request, não aceitos pelo usuário
 
+Parte destes limites foi [aceita depois da validação final](#limites-aceitos-depois-da-validação).
+
 - Um JSON com 100 mil colchetes aninhados responde 500 em `POST` de `/tasks`, `/users`, `/categories` e `/login` e em `PUT` de task, de usuário e de categoria, como no original.
 - Uma busca `q` com 60 mil caracteres responde 500, como no original.
 - O token continua válido depois que a senha é trocada, até expirar em 24 horas.
@@ -530,3 +532,12 @@ Os achados abaixo não estavam registrados antes das duas rodadas. Foram reprodu
 O projeto 1 também foi testado com `gunicorn`, com 3 processos e `app:create_app()`: as listagens e a criação de um pedido responderam.
 
 Na skill, os validadores apontaram melhorias que não foram aplicadas: o exemplo em Python de validação numérica aceita `NaN` e infinito; os exemplos de leitura de segredo aceitam um valor só com espaços; o exemplo de cache com limite descarta outra entrada ao regravar uma chave existente; o texto sobre a falta do `ADMIN_TOKEN` é ambíguo; a tabela de validação espera 401 onde outra referência manda responder 403 em projeto sem login; e o `http_contract.py` não compara cabeçalhos CORS.
+
+### Limites aceitos depois da validação
+
+Em 2026-12-25, o responsável aceitou estes limites, sem mudança na skill nem nova execução. Nenhum descumpre um requisito do enunciado.
+
+- **Projeto 1:** ID enorme no endereço, leituras por `PRAGMA` recusadas, `ADMIN_TOKEN` com acento e porta inválida.
+- **Projeto 2:** senha numérica no log, na corrida entre checkout e exclusão.
+- **Projeto 3:** token válido depois da troca de senha, depurador ligado por `flask run` com `FLASK_DEBUG=1` e falha possível na primeira inicialização simultânea com banco vazio.
+- **Projetos 1 e 3:** tempo do login, entradas enormes com 500, como no original, e READMEs das pastas sem o aviso sobre o banco.

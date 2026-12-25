@@ -583,7 +583,7 @@ Na Execução Local, as mudanças abaixo são propositais ou foram aceitas, salv
 | 1 | Preço `1e308` com quantidade 50 responde 201 com total `Infinity`, e listagens passam a devolver JSON inválido | [aceito](docs/diario-da-skill.md#limites-conhecidos-do-resultado), sem mudança na skill |
 | 1 | `/admin/query` não esconde senhas copiadas para outra tabela por fora da aplicação; resultado binário dá 500, como no original | aceito (mesma seção) |
 | 1 | Senha antiga em texto puro, de um banco já existente, continua assim até o próximo login do usuário | exceção aceita, pedida em um [ajuste antes do "y"](docs/evidencias/code-smells-project-confirmacao.md): quem usa o sistema não perde o acesso |
-| 1 | ID acima de cerca de 1,8 × 10³⁰⁸ no endereço, com até 4.300 dígitos, dá 500 em produtos, usuários e pedidos; o original dava 404 ou 200 | encontrado na [validação final](docs/diario-da-skill.md#validação-final-2026-12-25), sem correção. Não expõe nem altera dados |
+| 1 | ID acima de cerca de 1,8 × 10³⁰⁸ no endereço, com até 4.300 dígitos, dá 500 em produtos, usuários e pedidos; o original dava 404 ou 200 | encontrado na [validação final](docs/diario-da-skill.md#validação-final-2026-12-25) e [aceito](docs/diario-da-skill.md#limites-aceitos-depois-da-validação), sem correção. Não expõe nem altera dados |
 | 1 e 3 | O tempo de resposta do login permite descobrir se um e-mail tem conta | idem. É efeito do hash de senha, que só é calculado quando a conta existe |
 | 1 | `ADMIN_TOKEN` com acento, enviado em UTF-8, é recusado (401, ou 403 em `/admin/*`) | idem; o gerador sugerido não produz esse caractere |
 | 1 | `/admin/query` recusa com 400 algumas leituras por `PRAGMA` que o original aceitava | idem |
@@ -591,10 +591,10 @@ Na Execução Local, as mudanças abaixo são propositais ou foram aceitas, salv
 | 3 | Em Produção, `flask run` com `FLASK_DEBUG=1` liga o depurador, embora o README da pasta diga "sempre desligado" | idem. Não acontece com `python app.py` |
 | 1 e 3 | O README da pasta do projeto não avisa para trocar de banco ao passar para Produção | idem. Use os blocos deste README, com [banco separado](#usuários-de-demonstração) |
 | 2 | Senha de tipo inválido não devolve 400 em conta existente (nem `0` ou `false` em conta nova); dá para descobrir se um e-mail tem conta | [aceito](docs/diario-da-skill.md#senha-de-tipo-inválido-leitura-aceita-pelo-responsável): a skill preserva requisição que funcionava |
-| 2 | Numa corrida entre checkout e exclusão, senha numérica pode ir para o log | registrado, sem correção ([outros limites](docs/diario-da-skill.md#outros-limites)) |
+| 2 | Numa corrida entre checkout e exclusão, senha numérica pode ir para o log | [aceito](docs/diario-da-skill.md#limites-aceitos-depois-da-validação), sem correção ([detalhe](docs/diario-da-skill.md#outros-limites)) |
 | 2 | `ADMIN_TOKEN` com espaço interno ou acento pode receber 403 | registrado; o gerador sugerido não produz esses caracteres |
 | 3 | `name: NaN` dá 500 em usuários e categorias, como no original | [aceito](docs/diario-da-skill.md#falha-não-corrigida-aceita-pelo-usuário-name-nan), sem nova execução |
-| 3 | JSON muito aninhado e busca `q` de 60 mil caracteres dão 500; token continua válido após troca de senha; primeira inicialização simultânea com banco vazio pode falhar; task com `status` nulo diverge nas contagens | [informados, não aceitos](docs/diario-da-skill.md#limites-a-informar-no-pull-request-não-aceitos-pelo-usuário) |
+| 3 | JSON muito aninhado e busca `q` de 60 mil caracteres dão 500; token continua válido após troca de senha; primeira inicialização simultânea com banco vazio pode falhar; task com `status` nulo diverge nas contagens | [informados](docs/diario-da-skill.md#limites-a-informar-no-pull-request-não-aceitos-pelo-usuário) no projeto e [aceitos](docs/diario-da-skill.md#limites-aceitos-depois-da-validação) no final, menos o do `status` nulo, só informado |
 | 3 | `APP_ENV` desconhecido impede a inicialização, diferente dos projetos 1 e 2 e da referência da skill | a skill [anunciou antes do "y"](docs/evidencias/task-manager-api-confirmacao.md) |
 | 3 | Em Produção, o cadastro é público, e quem cria conta lê, altera e exclui qualquer task | decisão de acesso do projeto ([riscos](docs/diario-da-skill.md#riscos-para-produção)) |
 
