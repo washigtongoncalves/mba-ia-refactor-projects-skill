@@ -346,3 +346,147 @@ Antes do "y", o responsável pediu um ajuste com três pontos: produção não i
 ### Validação
 
 O primeiro validador reprovou por uma frase falsa do diário e apontou imprecisões nos documentos; o segundo aprovou a tarefa inteira.
+
+## Projeto 3: `task-manager-api` (2026-12-25)
+
+Claude Code 2.1.358, `claude-opus-5-6` com esforço `high`, em cópia isolada só com a pasta do projeto e sem memória persistente. Sem edição manual do resultado.
+
+**Uma rodada, com a 0.6.8.** Evidências em [`docs/evidencias/`](evidencias/), com `task-manager-api` no nome, e relatório em [`reports/audit-project-3.md`](../reports/audit-project-3.md).
+
+| CRITICAL | HIGH | MEDIUM | LOW | Total | Corrigidos | Restantes |
+|---|---|---|---|---|---|---|
+| 4 | 5 | 10 | 3 | 22 | 22 | 0 |
+
+Os 22 corrigidos, os 0 restantes e o "Zero anti-patterns remaining" são o que a skill informou. Na conferência própria, o achado de validação de entrada ficou corrigido em parte, por causa do [`name: NaN`](#falha-não-corrigida-aceita-pelo-usuário-name-nan), e as duas afirmações valem com essa ressalva. A auditoria levou cerca de 4 minutos, e a Fase 3, cerca de 10.
+
+Também há dois conjuntos de números. A skill informou 341 requisições de contrato e 153 verificações de produção, que não foram repetidas. A conferência própria fez 1.334 casos de comparação e 375 verificações de produção.
+
+### Como a skill se comportou em um Flask já dividido em pastas
+
+- A Fase 1 reconheceu a stack, o domínio, os 15 arquivos e as 3 tabelas, e chamou a arquitetura de camadas aparentes.
+- A auditoria apontou problemas de código e de arquitetura e cobriu os 8 problemas da análise manual. Os arquivos e linhas citados foram conferidos no original. O conteúdo do relatório tem erros, listados abaixo.
+- A Fase 3 evoluiu a estrutura: manteve `models/`, `routes/`, Flask, SQLAlchemy e `python app.py`, criou `config/`, `controllers/`, `views/`, `validators/` e `middlewares/`, e removeu `services/`, `utils/helpers.py`, `marshmallow` e `requests`.
+
+### Erros encontrados no relatório
+
+Medidos no código original, com as versões que ele fixa (`flask` 3.0.0, `flask-cors` 4.0.0, `flask-sqlalchemy` 3.1.1) e `SQLAlchemy` 2.1.10. O relatório salvo continua como a skill o imprimiu.
+
+- **Contagem de rotas.** O primeiro achado fala em 19 rotas sensíveis e diz que só `/login` é público. A própria recomendação lista quatro acessos públicos, entre eles o cadastro, então são 18 rotas sensíveis.
+- **Consultas de `GET /tasks`.** O achado diz `1 + U + C`, "uma por usuário e por categoria distintos". É falso. Com o seed (3 usuários e 4 categorias nas 10 tasks), a conta daria 8, e o original faz 17: 1 das tasks, 9 de usuários e 7 de categorias. Com mais 50 usuários, 50 categorias e 300 tasks, daria no máximo 108, e faz 617. A causa: o objeto carregado só fica vivo enquanto a variável `user` ou `cat` aponta para ele. Quando o laço passa a outro usuário ou categoria, o anterior é descartado, e é consultado de novo se reaparecer. O número é 1 mais as trocas de usuário e de categoria de uma task para a seguinte. Confirmação: guardando uma referência a cada objeto carregado, o mesmo seed faz 8 consultas.
+- **Dependências, o que falta.** O `pip-audit` próprio apontou 11 vulnerabilidades distintas em 5 pacotes: `flask`, `flask-cors`, `marshmallow`, `requests` e `python-dotenv`. O relatório só trata do `flask-cors`.
+- **Avisos do `flask-cors`.** O achado diz que a 4.0.0 "é afetada por dois avisos públicos". A consulta à base OSV e o `pip-audit` apontam cinco: além de CVE-2024-6221 e CVE-2024-1681, há CVE-2024-6839, CVE-2024-6844 e CVE-2024-6866, corrigidos só na 6.0.0. A recomendação de 4.0.2 ou superior deixaria três abertos. A skill, depois do ajuste, atualizou para a 6.0.5.
+
+Duas frases valem menos do que dizem:
+
+- "Email ou senha numéricos geram exceção." No cadastro e na atualização, sim. No login, e-mail numérico responde 401, e senha numérica só responde 500 se a conta existir.
+- "Dois cadastros simultâneos com o mesmo email terminam em 500." Podem terminar: em 20 pares simultâneos, 17 deram um 201 e um 500, e 3 deram um 201 e um 409.
+
+E há uma omissão junto à justificativa da severidade do achado de validação. Os registros que ele cita continuam legíveis, mas o original também aceita `priority: NaN` na criação, grava a prioridade vazia e passa a responder 500 em `GET /reports/user/<id>` até a task ser corrigida por `PUT`. O resultado recusa o `NaN` em `priority`.
+
+**O que foi conferido.** Além de arquivos e linhas: as contagens (15 arquivos, cerca de 1160 linhas, 20 `_bp.route`, 12 `except`, 7 `print` nas rotas, 23 `utcnow`, 16 `query.get`, 4 `commit` no seed, 6 cópias da regra de atraso, 3 do percentual, 5 da lista de status) e os imports sem uso, que conferem; as consultas de `GET /users`, `/categories` e `/reports/summary` (`16 + U`: 19 com 3 usuários, 516 com 500), que conferem; e, por execução, os exemplos de entrada, o hash nas respostas, a troca de senha e a exclusão sem credencial, o indicador de 7 dias, o seed interrompido no meio, o CORS, a injeção no log em debug, os avisos de API legada e o rastro na tela de `?priority=abc` com `python app.py`. Fora o que está acima, essas conferências bateram.
+
+Não foram testados: a execução de código pelo depurador com o PIN, o envio de e-mail e a senha SMTP, a recuperação de senhas a partir do MD5, o acesso por um navegador a partir de outro site ou de rede privada, e a remoção futura de `utcnow`. Severidades e recomendações de arquitetura são julgamento e não foram medidas. Pode haver erro que esta conferência não pegou.
+
+As Fases 1 e 2 tiveram 12 pedidos de permissão negados, de comandos de leitura compostos ou com `awk`, `pip list`, `find /` e um `grep` fora da pasta. Os arquivos do projeto foram lidos de outra forma. A auditoria não tentou nenhum `curl`, apesar de liberado, e consultou páginas com o `WebFetch`, entre elas dois avisos do `flask-cors`.
+
+### Decisões
+
+Antes do "y", o usuário aprovou um ajuste de cinco pontos: níveis de acesso como na issue; `SECRET_KEY` e `ADMIN_TOKEN` obrigatórios em produção; execução local presa a `127.0.0.1`; vulnerabilidades de todas as dependências; e contrato preservado para `color`, com `completed_at` fora das respostas. O relatório punha o relatório geral só para o administrador, contra a issue e o glossário, e deixava o endereço local ajustável. O relatório salvo continua sendo o original.
+
+A aprovação veio com uma condição, e o "y" foi enviado depois que o coordenador da tarefa conferiu a resposta da skill ([registro](evidencias/task-manager-api-confirmacao.md)). Três mudanças do relatório foram descritas ao usuário e mantidas: a coluna nova `completed_at`, a remoção do `NotificationService` e o `seed.py` recusar produção.
+
+**`APP_ENV` desconhecido impede a inicialização.** A skill anunciou isso na resposta ao ajuste, sem que fosse pedido. Difere da referência da própria skill ([`behavior-and-access.md`](../task-manager-api/.claude/skills/refactor-arch/references/behavior-and-access.md): valor desconhecido usa o modo local, com aviso) e dos projetos 1 e 2. O coordenador avisou que levaria o ponto ao usuário, e nenhuma objeção chegou até a escrita deste registro.
+
+### Falha não corrigida, aceita pelo usuário: `name: NaN`
+
+Um corpo com `name: NaN` responde 500 em `POST` e `PUT` de `/users` e de `/categories`. O original também responde 500. A resposta traz a mensagem própria da operação, e o log oculta os parâmetros do SQL. No original, o log do mesmo caso, em `POST /users`, mostra o hash da senha. `NaN` não é JSON válido, mas o Python o aceita. A causa é a validação de texto aceitar qualquer número decimal (`database.py`, `is_storable`).
+
+O usuário aceitou a falha em 2026-12-25, sem nova execução e sem mudança na skill.
+
+### Mudança de comportamento aceita pelo usuário: `user_id` e `category_id`
+
+`user_id` ou `category_id` igual a `""`, `0` ou `false` respondia 201 na criação e 200 na atualização, e gravava uma referência a registro inexistente. Agora responde 404. Para deixar a task sem responsável ou sem categoria, o cliente deve enviar `null`, que continua aceito. **Atenção:** um formulário com a opção "nenhum" pode enviar `""` e passa a receber 404. O usuário aceitou em 2026-12-25.
+
+O usuário também foi informado, sem pedido de decisão, de que passam a ser recusados nome ou título em branco, prioridade fracionada e lista no lugar do objeto.
+
+### Limites a informar no pull request, não aceitos pelo usuário
+
+- Um JSON com 100 mil colchetes aninhados responde 500 em `POST` de `/tasks`, `/users`, `/categories` e `/login` e em `PUT` de task, de usuário e de categoria, como no original.
+- Uma busca `q` com 60 mil caracteres responde 500, como no original.
+- O token continua válido depois que a senha é trocada, até expirar em 24 horas.
+- **Primeira inicialização simultânea com banco vazio.** Sem `instance/tasks.db`, processos que sobem juntos podem falhar com `OperationalError` ("table ... already exists"), como no original. As inicializações simultâneas descritas abaixo eram com banco existente. O segundo validador mediu 3 falhas em 48 inícios (quatro `create_app()` ao mesmo tempo) e viu a mesma falha no original com `gunicorn`. A conferência própria, com o mesmo código de sincronização para os quatro, teve 28 falhas em 120 inícios no resultado e 50 em 120 no original, na importação. Com `gunicorn` e 4 workers, o resultado falhou em 3 de 30 rodadas, e o original, em 0 de 30 numa série e 5 de 100 em outra. As taxas dependem de quão juntos os processos sobem.
+- **Task com `status` nulo.** Aparece com `overdue: true` em `GET /tasks`, mas não é contada em `/tasks/stats` nem em `/reports/summary`. O original a contava nos três. `/reports/user/<id>` conta nos dois. A API recusa `status: null` com 400, então o valor só existe se for gravado por fora. Apontado pelo segundo validador e medido também na conferência própria.
+
+### Diferenças fora da comparação
+
+A comparação não olhou cabeçalhos nem o texto das páginas HTML. Medidas à parte, com `python app.py` nos dois:
+
+- **JSON malformado.** O original explicava o erro ("Failed to decode JSON object", com linha e coluna), por causa do debug. Agora o texto é o genérico do Flask, com o mesmo status 400 e ainda em HTML.
+- **CORS.** Em um preflight que pede acesso à rede privada, o cabeçalho `Access-Control-Allow-Private-Network` passou de `true` para `false` com o `flask-cors` novo. É o que o CVE-2024-6221 descreve. Um cliente que dependa disso deixa de ser atendido pelo navegador.
+
+### Riscos para produção
+
+- **Cadastro público com acesso às tasks.** Quem alcançar a API pode criar uma conta `user` e, com ela, ler, alterar e excluir qualquer task e ver o relatório geral. É o que a issue pede.
+- **Contas `admin` já existentes.** Antes, qualquer pessoa podia se cadastrar como `admin`. Agora o papel tem poder de fato, e os administradores do banco precisam ser revisados antes de publicar.
+- **`app:app` deixou de existir.** Um servidor WSGI precisa de `app:create_app()`. Com `gunicorn` 27.0.1, `app:app` não inicia.
+- **Servidor WSGI.** A skill não testou. A conferência própria usou `gunicorn` 27.0.1 com 4 workers, em cópia fora do repositório: em modo local, as 22 rotas responderam 200 ou 201 e a coluna `completed_at` foi criada; em produção, das 22 chamadas sem credencial, só `/`, `/health`, o login e o cadastro foram atendidas, e as outras 18 deram 401; além disso, o mesmo token foi aceito em 20 requisições seguidas, e a aplicação não iniciou sem os segredos nem com `APP_ENV=prod`. Outros servidores WSGI e carga não foram testados.
+- **Endereço fora do `python app.py`.** Com um servidor WSGI ou `flask run`, quem define o endereço é o comando. Em modo local, um endereço externo deixa a API aberta. No teste, `flask run` sem `--host` escutou em `127.0.0.1`.
+
+### README do projeto comparado com o comportamento
+
+O README foi entregue como a skill o escreveu. Três frases não batem por inteiro com o medido:
+
+- "Rode-o antes do primeiro boot, caso contrário os endpoints vão retornar listas vazias." Sem o seed, a aplicação inicia e `GET /categories` e `/tasks/stats` vêm vazios. Mas não é preciso rodar antes: o seed executado com a aplicação no ar também funcionou, e o login do usuário de demonstração respondeu em seguida. A frase veio do README original.
+- "Qualquer valor diferente dos dois abaixo impede a inicialização." Vazio e só com espaços iniciam em modo local, e maiúsculas e espaços em volta são aceitos.
+- "Sem credencial válida a resposta é 401, e sem permissão é 403." No cadastro público, que não exige credencial, um token inválido com `role: admin` responde 403.
+
+Conferem com o medido o caminho do banco (`instance/tasks.db`), a leitura do `.env` em produção, a criação do primeiro administrador com o `ADMIN_TOKEN` e os níveis de acesso da tabela de endpoints, que a matriz de produção exercitou.
+
+### O que foi medido
+
+- **Comparação local:** 1.334 casos, cada um sobre uma cópia nova do mesmo banco, criado pelo seed original (no resultado, já com a coluna `completed_at`), com o cliente de teste do Flask. Foram comparados o status e o corpo, e não os cabeçalhos. Das páginas HTML, só o título. Antes de comparar, o campo `password` foi retirado, o token foi mascarado e os horários dos registros novos foram normalizados. Resultado: 928 iguais e 406 diferentes.
+
+| Original → resultado | Casos | O que são |
+|---|---|---|
+| 500 → 400 | 320 | entrada que já dava erro |
+| 500 → 404 | 14 | identificador grande demais ou com texto inválido, que já dava erro |
+| 500 → 400 em uma requisição do meio | 1 | `tags: {}` na atualização |
+| 200 ou 201 → 400 | 25 | 9: corpo que não é objeto em `PUT`; 8: título ou nome em branco; 4: nome `0` ou `false` na atualização; 4: prioridade `2.5` ou `NaN` |
+| 200 ou 201 → 404 | 12 | 6: `user_id` e 6: `category_id` igual a `0`, `false` ou texto vazio |
+| 400 → 400, outra mensagem | 16 | título ou senha em lista ou objeto |
+| 401 → 400 | 14 | login com e-mail sem conta e senha que não é texto |
+| 404 → 400 | 4 | `user_id` ou `category_id` em lista |
+
+As mudanças de 200 ou 201 para 400 ou 404 cabem em "entrada inválida" do [glossário](../GLOSSARY.md), pela leitura desta conferência. O original não dava erro em todas: um `PUT` com corpo em lista, por exemplo, respondia 200 sem gravar o que foi enviado.
+
+- **Produção:** 375 verificações, sem falha. As 22 rotas foram chamadas com 14 formas de credencial, entre elas nenhuma, o token falso antigo, token adulterado, expirado (com o relógio recuado), usuário comum, `manager`, administrador e `ADMIN_TOKEN`. O restante cobre tentativas de ganhar privilégio, token de usuário apagado, inativo, promovido e rebaixado, id reutilizado e o primeiro administrador em banco novo.
+- **`PUT` do próprio usuário comum:** `role` e `active` iguais aos atuais, inclusive `active: 1`, respondem 200. Valores diferentes respondem 403, e `"true"`, `"1"`, lista ou `role: null`, 400. Nenhum caso testado mudou o papel ou o estado.
+- **`APP_ENV`:** ausente, vazio, só com espaços, `local` e `LOCAL` iniciam em modo local. `production`, `PRODUCTION` e com espaços em volta iniciam em produção se houver os dois segredos. `prod` e `development` não iniciam, e a mensagem diz os valores aceitos.
+- **Segredos ausentes:** sem `SECRET_KEY` ou `ADMIN_TOKEN`, vazio ou só com espaços, produção não inicia e diz qual falta. O `seed.py` recusou produção sem alterar o banco.
+- **Banco criado pelo original:** a primeira inicialização adicionou `completed_at`, os usuários e os campos conferidos das tasks continuaram iguais, e a segunda não falhou. O login errado manteve o MD5, o certo o converteu para `scrypt`, e o segundo login funcionou. Três inicializações simultâneas, em 6 rodadas, ficaram de pé.
+- **`completed_at`:** task antiga concluída que só teve o título editado não conta nos últimos 7 dias; reaberta e concluída de novo, conta. O campo não apareceu nas respostas testadas.
+- **Concorrência:** 40 logins em uma conta com MD5 e 40 cadastros do mesmo e-mail, com 20 ao mesmo tempo. Todos os logins deram 200, e os cadastros, um 201 e 39 409.
+- **Datas e atraso:** o formato e o resultado foram iguais nos casos testados, inclusive tarefa que vence hoje, concluída, cancelada e sem data.
+- **Consultas** (seed, e depois com mais 50 usuários, 50 categorias e 300 tasks):
+
+| Rota | Original | Resultado |
+|---|---|---|
+| `GET /tasks` | 17 → 617 | 1 → 1 |
+| `GET /users` | 4 → 54 | 2 → 2 |
+| `GET /categories` | 5 → 55 | 2 → 2 |
+| `GET /reports/summary` | 19 → 69 | 9 → 9 |
+| `GET /tasks/stats` | 6 → 6 | 2 → 2 |
+
+- **Dependências:** o `pip-audit` sobre o `requirements.txt` novo não apontou vulnerabilidade. O `flask-cors` passou de 4.0.0 para 6.0.5, `flask` para 3.1.3 e `python-dotenv` para 1.2.4. No ambiente de teste, o `pip-audit` apontou falhas no próprio `pip`, que não é dependência do projeto.
+- **Obsolescência:** com `-W default`, as rotas exercitadas e o seed do resultado não emitiram aviso da aplicação. No original, houve 25 avisos, um deles do próprio script de teste.
+- **Segredos nas saídas:** nos logs dos servidores de teste do resultado não apareceram o `SECRET_KEY`, o `ADMIN_TOKEN` nem hashes `scrypt`. Com falhas de banco provocadas, também não apareceram as senhas enviadas nem hashes MD5.
+- **Comandos originais:** `pip install -r requirements.txt`, `python seed.py` e `python app.py`, sem `.env`, com e sem o seed. A aplicação escutou só em `127.0.0.1`, mesmo com `HOST=0.0.0.0`, e avisou no log que a autenticação está desligada. O original escuta em `0.0.0.0`, com o depurador ligado.
+
+### Outros limites
+
+- Na execução local, `DEBUG=true` liga o depurador do Flask, só em `127.0.0.1` com `python app.py`.
+- Também não foram testados outras versões de Python além da 3.12.3, outros sistemas operacionais, outro banco além do SQLite, o CORS em um navegador nem carga acima da descrita aqui.
+
+### Validação
+
+O primeiro validador independente reprovou a entrega por um motivo: o relatório dizia que `GET /tasks` faz `1 + U + C` consultas, o que é falso, e o diário não citava esse erro. O código passou nos testes dele. A correção foi só nos documentos. O segundo validador aprovou a tarefa inteira.
