@@ -1,34 +1,73 @@
+"""Montagem da aplicação. Importar este módulo não abre banco nem inicia servidor."""
+import logging
+import sys
+
 from flask import Flask
 from flask_cors import CORS
-from database import db
-from routes.task_routes import task_bp
-from routes.user_routes import user_bp
-from routes.report_routes import report_bp
-import os, sys, json, datetime
 
-app = Flask(__name__)
+from config.settings import SettingsError, load_settings
+from database import init_database
+from middlewares.access import AccessControl
+from middlewares.error_handler import register_error_handlers
+from routes import register_routes
+from utils.tokens import TokenSigner
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///tasks.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['SECRET_KEY'] = 'super-secret-key-123'
+logger = logging.getLogger(__name__)
 
-CORS(app)
-db.init_app(app)
 
-app.register_blueprint(task_bp)
-app.register_blueprint(user_bp)
-app.register_blueprint(report_bp)
+def create_app(settings=None):
+    configure_logging()
+    settings = settings or load_settings()
 
-@app.route('/health')
-def health():
-    return {'status': 'ok', 'timestamp': str(datetime.datetime.now())}
+    app = Flask(__name__)
+    app.debug = settings.debug
+    app.config.from_mapping(
+        SECRET_KEY=settings.secret_key,
+        SQLALCHEMY_DATABASE_URI=settings.database_url,
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        # Os valores gravados, como o hash da senha, não podem ir para o log.
+        SQLALCHEMY_ENGINE_OPTIONS={'hide_parameters': True},
+    )
 
-@app.route('/')
-def index():
-    return {'message': 'Task Manager API', 'version': '1.0'}
+    configure_cors(app, settings)
+    AccessControl(settings.production, settings.admin_token, TokenSigner(settings.secret_key)).init_app(app)
+    init_database(app)
+    register_routes(app)
+    register_error_handlers(app)
+    log_mode(settings)
+    return app
 
-with app.app_context():
-    db.create_all()
+
+def configure_logging():
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
+
+
+def configure_cors(app, settings):
+    if not settings.production:
+        CORS(app)
+    elif settings.cors_origins:
+        CORS(app, origins=list(settings.cors_origins))
+
+
+def log_mode(settings):
+    if settings.production:
+        logger.info('Modo production: rotas sensíveis exigem credencial')
+    else:
+        logger.warning(
+            'Modo local: a autenticação está DESLIGADA e nenhuma rota exige credencial. '
+            'Defina APP_ENV=production para publicar'
+        )
+
+
+def main():
+    configure_logging()
+    try:
+        settings = load_settings()
+    except SettingsError as error:
+        sys.exit(f'Configuração inválida: {error}')
+    app = create_app(settings)
+    app.run(host=settings.host, port=settings.port, debug=settings.debug, load_dotenv=False)
+
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    main()

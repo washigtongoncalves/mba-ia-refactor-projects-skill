@@ -1,21 +1,22 @@
-from database import db
-from datetime import datetime
+from database import Record, db
+from utils.clock import utc_now
 
-class Category(db.Model):
+DEFAULT_COLOR = '#000000'
+
+
+class Category(Record):
     __tablename__ = 'categories'
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     description = db.Column(db.String(300), nullable=True)
-    color = db.Column(db.String(7), default='#000000')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    color = db.Column(db.String(7), default=DEFAULT_COLOR)
+    created_at = db.Column(db.DateTime, default=utc_now)
 
-    def to_dict(self):
-        d = {
-            'id': self.id,
-            'name': self.name,
-            'description': self.description,
-            'color': self.color,
-            'created_at': str(self.created_at),
-        }
-        return d
+    @classmethod
+    def list_all(cls):
+        return db.session.scalars(db.select(cls).order_by(cls.id)).all()
+
+    @classmethod
+    def count(cls):
+        return db.session.scalar(db.select(db.func.count(cls.id)))
