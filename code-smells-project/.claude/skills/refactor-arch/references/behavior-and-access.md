@@ -74,7 +74,7 @@ Classify every endpoint into one level:
 
 Rules enforced only in production:
 - **401** when a sensitive route receives no valid credential, and **403** when the credential does not have permission.
-- **`ADMIN_TOKEN`**, read from the environment and sent as `Authorization: Bearer <token>`, works as an Administrator credential in any project. It is off while the variable is not set. Since it is a new credential, mention it in the final output.
+- **`ADMIN_TOKEN`**, read from the environment and sent as `Authorization: Bearer <token>`, works as an Administrator credential in any project. An administrator reaches every level, so it opens all the sensitive routes, including the Authenticated ones, and not only the Administrator routes. The exception is a route that needs to know which user is logged in, for example to record who created something: there it answers 403, because the token does not identify a user. It is off while the variable is not set. Since it is a new credential, mention it in the final output.
 - **Destructive administrative routes** accept only `ADMIN_TOKEN`. Without it, they answer 403.
 - **Projects without login:** sensitive routes accept only `ADMIN_TOKEN` and answer 403 without it. Do not create a login that did not exist.
 - **Projects with login and no roles:** nothing in the code says which account is an administrator, so in production the Administrator routes accept only `ADMIN_TOKEN`, and a logged-in user gets 403. Do not invent roles or pick an account. In local mode, the login the route already required keeps being enough. State this in the report's recommendation and in the final output, because accounts that used these routes will need the token in production.
