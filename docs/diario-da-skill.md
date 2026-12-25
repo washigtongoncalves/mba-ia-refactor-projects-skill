@@ -216,3 +216,54 @@ As execuções da tabela no controle passaram nas 13 verificações automáticas
 A 0.6.7 não foi comparada com o gabarito, por decisão do responsável de encerrar os ajustes e seguir para os projetos do desafio. A 0.6.8, criada só para corrigir a falha encontrada no projeto 1, também não foi.
 
 No C# com escopo, 49 de 53 respostas ficaram iguais às do original na 0.6.1 e 48 de 53 na 0.6.7. As diferentes são efeito das correções. Na 0.6.1, nenhum arquivo exclusivo das outras funcionalidades mudou. Na 0.6.7, mudaram também os arquivos de usuário e de senha, que fazem parte da autenticação compartilhada, e a listagem de usuários passou a mostrar o hash no formato novo.
+
+## Projeto 1: `code-smells-project` (2026-12-25)
+
+Claude Code 2.1.358, `claude-opus-5-6` com esforço `high`, em cópia isolada só com a pasta do projeto e sem memória persistente. Sem edição manual do resultado.
+
+**Rodada 1, com a 0.6.7.** 24 achados. A rota que executa SQL deixava descobrir senhas ainda em texto puro por junções com `USING` e `NATURAL`. A correção saiu na 0.6.8, e o projeto foi refeito a partir do original. O resultado da rodada 1 não foi entregue.
+
+**Rodada 2, com a 0.6.8.** É a entrega. Evidências em [`docs/evidencias/`](evidencias/), com `code-smells-project` no nome, e relatório em [`reports/audit-project-1.md`](../reports/audit-project-1.md).
+
+| CRITICAL | HIGH | MEDIUM | LOW | Total | Corrigidos | Restantes |
+|---|---|---|---|---|---|---|
+| 5 | 10 | 11 | 3 | 29 | 29 | 0 |
+
+Os corrigidos e restantes são os que a skill informou. A auditoria levou cerca de 3 minutos, e a Fase 3, cerca de 10.
+
+### Como a skill se comportou em Python/Flask
+
+- A Fase 1 reconheceu a stack, o domínio, os 4 arquivos e as 4 tabelas.
+- A auditoria encontrou os 8 problemas da análise manual. Os arquivos e linhas dos 29 achados conferem.
+- Na rodada 1, as buscas na web da auditoria foram negadas pelo modo `acceptEdits`, e o relatório saiu sem as versões vulneráveis, sem avisar. Na rodada 2, com `--allowedTools WebSearch WebFetch`, o achado apareceu.
+- A Fase 3 separou o código em models, controllers e rotas dentro de `src/`, manteve `python app.py` e o `sqlite3` sem ORM, e atualizou `flask` para 3.1.3 e `flask-cors` para 6.0.5. O `pip-audit` não aponta vulnerabilidade no final.
+- O ataque de palpites sobre a tabela `usuarios` em `/admin/query`, em modo local e em produção, não obteve a senha nem distinguiu palpite certo de errado.
+- Na execução local, as respostas mudaram em relação ao original. Os exemplos abaixo não esgotam as mudanças; o resumo da skill está em [`code-smells-project-fase3.md`](evidencias/code-smells-project-fase3.md).
+  - **Requisições válidas:** senhas, segredos e texto interno de erros saem das respostas; o login ganha `token`; o `ambiente` do `/health` passa a mostrar o modo real.
+  - **Bugs Funcionais:** pedido com usuário inexistente, quantidade zero ou negativa, ou produto repetido acima do estoque passa de 201 para 400; status de pedido inexistente, de 200 para 404; `preco_max=0` devolve a lista filtrada, e não o catálogo inteiro; o faturamento deixa de somar cancelados; produto excluído fica inativo, com 404 na API e o nome mantido nos pedidos antigos, mas a linha continua visível em `/admin/query`.
+  - **Entradas inválidas:** `PUT` de produto com nome vazio ou categoria inválida passa de 200 para 400; cadastro em branco e estoque ou quantidade fracionados, de 201 para 400; o tipo errado que dava 500 e o JSON malformado passam a dar 400; `Content-Type` errado, de 500 para 415.
+  - **SQL que altera dados:** `/admin/query` passa a recusar a escrita, de 200 para 400.
+
+### Limites conhecidos do resultado
+
+O responsável aceitou estes limites em 2026-12-25, sem mudança na skill.
+
+- Preço `1e308` com quantidade 50 gera total infinito: o original dava 500, e a entrega responde 201 com `Infinity`. Depois disso, `GET /pedidos` e `/relatorios/vendas` devolvem `Infinity` e `NaN`, que não são JSON válido. Em produção, só um administrador cadastra produtos.
+- `/admin/query` esconde a coluna `senha` de `usuarios`, mas não a de uma cópia dessa tabela que já exista no banco com outro nome. O mesmo vale para um gatilho antigo `AFTER UPDATE` em `usuarios` que grave `old.senha` em outra tabela, porque a limpeza da cópia o dispara. A aplicação não cria essas tabelas nem gatilhos, e a API não permite criá-los.
+- Resultado binário em `/admin/query` dá 500, como no original.
+
+### Decisões
+
+Três ajustes foram pedidos antes do "y", porque o relatório não seguia a issue ou deixava o ponto em aberto. A skill informou que mudou só as três recomendações e repetiu a pergunta. O relatório salvo continua sendo o original.
+
+- **Senhas convertidas no próximo login.** O relatório mandava converter as existentes sem dizer quando.
+- **`/admin/query` em produção com o `ADMIN_TOKEN`.** O relatório a deixava desligada por padrão, ligada por outra variável.
+- **Usuário comum vê o próprio cadastro.** O texto do relatório punha "usuários" entre o que exige administrador.
+
+### Divergência aceita pelo responsável: produção sem `ADMIN_TOKEN`
+
+Com `APP_ENV=production` e sem `ADMIN_TOKEN`, a aplicação inicia. O `GLOSSARY.md` diz que a falta de um segredo impede a inicialização, e a regra da skill também. **Efeito real:** um aviso no log e as duas rotas `/admin/*` sempre com 403. Em um banco novo, não existe conta `admin` e a API não cria uma, então as outras 7 rotas de administrador também ficam inacessíveis até o token ser configurado. Sem `SECRET_KEY`, ela continua não iniciando. **Causa provável:** o texto do segundo ajuste, "recusar com 403 sem ele". A skill respondeu que, sem o token configurado, a rota responderia sempre 403, e o "y" foi dado sem contestar isso. Não houve nova rodada nem mudança na skill.
+
+### Validação
+
+O primeiro validador reprovou só por textos do diário e das evidências. O segundo aprovou a tarefa inteira, com a ressalva sobre os limites conhecidos.
