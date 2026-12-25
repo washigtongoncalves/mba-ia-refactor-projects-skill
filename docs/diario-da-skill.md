@@ -490,3 +490,14 @@ As mudanças de 200 ou 201 para 400 ou 404 cabem em "entrada inválida" do [glos
 ### Validação
 
 O primeiro validador independente reprovou a entrega por um motivo: o relatório dizia que `GET /tasks` faz `1 + U + C` consultas, o que é falso, e o diário não citava esse erro. O código passou nos testes dele. A correção foi só nos documentos. O segundo validador aprovou a tarefa inteira.
+
+## Caminho do leitor (2026-12-25)
+
+Teste do que o README da raiz manda fazer, a partir de um clone novo do repositório.
+
+- **Restauração.** Nos três projetos, a pasta ficou igual à do commit `6d1ce62` fora de `.claude`, e a skill não mudou. A volta ao código refatorado deixou o `git status` limpo.
+- **Skill em sessão interativa.** `claude "/refactor-arch"` rodou no projeto 2 restaurado, com Claude Code 2.1.358, `claude-opus-5-6`, a configuração de usuário do autor e o modo de permissão `auto`. As Fases 1 e 2 terminaram com 17 achados (4 CRITICAL, 6 HIGH, 3 MEDIUM e 4 LOW) e pararam em `[y/n]`. Com a resposta `n`, nenhum arquivo do projeto mudou.
+- **Diferença para o relatório salvo.** O total é o mesmo, mas os níveis são outros: o relatório entregue tem 4, 7, 3 e 3. O resultado varia entre execuções. O relatório deste teste não foi salvo no repositório.
+- **Não testados por esse caminho:** a Fase 3 e a auditoria dos projetos 1 e 3.
+
+As execuções que geraram o código e os relatórios dos três projetos usaram o modo não interativo (`claude -p`, com `--resume` para o ajuste e para o "y"). A Fase 3 dos três rodou no modo de permissão `auto`.
