@@ -695,10 +695,10 @@ Em um banco novo: `/health` 200; `/usuarios` sem credencial 401 e com `ADMIN_TOK
 
 ### Projeto 2: instalar e rodar
 
-Execução Local. O banco fica em memória e é carregado a cada início.
+Execução Local. O banco fica em memória e é carregado a cada início. O `set -m` só faz diferença em um script: com ele, o `kill` encerra também o `node` iniciado pelo `npm`.
 
 ```bash
-set -m  # em um script, faz o kill encerrar também o node iniciado pelo npm
+set -m
 cd ecommerce-api-legacy
 npm install
 npm start > /tmp/refactor-arch-p2-local.log 2>&1 &

@@ -511,9 +511,11 @@ Seis subagentes independentes conferiram a `main` ao mesmo tempo: um por projeto
 
 **Segunda rodada, com seis subagentes novos.** Quatro aprovaram. Dois reprovaram, só por texto: o limite do ID enorme estava errado aqui e no README, a frase sobre as auditorias da 0.6.2 estava errada aqui, e o README prometia uma única diferença no exemplo de comparação do projeto 2, quando podem ser duas.
 
+**Terceira rodada, com três subagentes novos.** Os três aprovaram: o do projeto 2, o do README e dos relatórios e o do caminho do avaliador. Os focos dos projetos 1 e 3 e da skill não foram repetidos, porque o código, a skill e os relatórios são os mesmos que já tinham sido aprovados nas duas rodadas. Depois dela, só mudaram este registro, uma frase sobre o ID enorme e a explicação do `set -m` no README.
+
 Os achados abaixo não estavam registrados antes das duas rodadas. Foram reproduzidos fora dos validadores, salvo onde indicado:
 
-- **ID enorme no endereço, projeto 1.** Acima do maior `float`, cerca de 1,8 × 10³⁰⁸, e com até 4.300 dígitos, as rotas de produtos, usuários e pedidos que recebem um ID respondem 500. Fora dessa faixa, respondem como no original, que dava 404 ou 200. Em produção, `GET /produtos/<id>` é pública. Nenhum dado é exposto ou alterado. A causa é a conversão para `float` em `src/models/validacao.py`.
+- **ID enorme no endereço, projeto 1.** Acima do maior `float`, cerca de 1,8 × 10³⁰⁸, e com até 4.300 dígitos, as rotas de produtos, usuários e pedidos que recebem um ID respondem 500. O original dava 404 ou 200 nesses casos. Fora dessa faixa, o tamanho do ID não causa erro. Em produção, `GET /produtos/<id>` é pública. Nenhum dado é exposto ou alterado. A causa é a conversão para `float` em `src/models/validacao.py`.
 - **Tempo do login, projetos 1 e 3.** Cerca de 60 a 80 ms com conta e 1 a 2 ms sem conta, porque o hash só é calculado quando a conta existe. No original, menos de 2 ms nos dois casos.
 - **`ADMIN_TOKEN` com acento, projeto 1.** Enviado em UTF-8, recebe 401, ou 403 em `/admin/*`. Em Latin-1, é aceito.
 - **Banco local reutilizado em produção, projetos 1 e 3.** Os READMEs das pastas não avisam para trocar o arquivo do banco. Quem segue só um deles nos dois modos fica com o administrador de demonstração, de senha conhecida, ativo em produção. O README da raiz avisa e usa bancos separados. O teste próprio foi no projeto 1; no projeto 3, o caso é relato dos validadores.
