@@ -267,3 +267,82 @@ Com `APP_ENV=production` e sem `ADMIN_TOKEN`, a aplicação inicia. O `GLOSSARY.
 ### Validação
 
 O primeiro validador reprovou só por textos do diário e das evidências. O segundo aprovou a tarefa inteira, com a ressalva sobre os limites conhecidos.
+
+## Projeto 2: `ecommerce-api-legacy` (2026-12-25)
+
+Claude Code 2.1.358, `claude-opus-5-6` com esforço `high`, em cópia isolada só com a pasta do projeto e sem memória persistente. Sem edição manual do resultado.
+
+**Uma rodada, com a 0.6.8.** A Fase 3 foi interrompida pelo limite de uso, antes de alterar arquivos do projeto, e retomada na mesma sessão. Evidências em [`docs/evidencias/`](evidencias/), com `ecommerce-api-legacy` no nome, e relatório em [`reports/audit-project-2.md`](../reports/audit-project-2.md).
+
+| CRITICAL | HIGH | MEDIUM | LOW | Total | Corrigidos | Restantes |
+|---|---|---|---|---|---|---|
+| 4 | 7 | 3 | 3 | 17 | 17 | 0 |
+
+Os corrigidos e restantes são os que a skill informou. Na conferência própria, o achado de validação de entrada está corrigido em parte. A auditoria levou cerca de 2 minutos, e a Fase 3, cerca de 5 até o corte e 4 depois da retomada.
+
+### Como a skill se comportou em Node.js/Express
+
+- A Fase 1 reconheceu a stack, o domínio, os 3 arquivos e as 5 tabelas.
+- A auditoria encontrou os 9 problemas da análise manual. Os arquivos e linhas dos 17 achados conferem.
+- A Fase 3 dividiu a classe única em configuração, banco, models, controllers, rotas, middlewares e um serviço de pagamento simulado. Manteve `npm start`, o Express 4 e o `sqlite3` sem ORM.
+- O `npm audit` próprio apontou 15 vulnerabilidades no original (2 críticas, 9 altas, 2 moderadas e 2 baixas) e nenhuma no resultado. O `express` foi para 4.22.3 e o `sqlite3` para 6.0.1, com `tar` fixado em `^8.2.1` por `overrides`.
+- Para o banco em uma conexão, a skill criou uma fila: dentro do mesmo processo, uma operação de outra requisição não entra no meio de uma transação.
+
+### Duas falhas do relatório
+
+- **Consulta de vulnerabilidades negada sem aviso.** A skill tentou consultar por `curl`, o modo `acceptEdits` negou, e o relatório não diz que a consulta faltou. O achado de dependências ficou incompleto: cita `tar` e `glob`, e não as falhas que entram pelo `express` e rodam com a aplicação, como `proxy-addr` e `body-parser`. No projeto 1, o mesmo modo tinha negado a busca na web; `--allowedTools WebSearch WebFetch` não cobre o `curl`.
+- **Duas frases de dúvida, que o template manda evitar.** No achado de validação, "Falta confirmar na execução se o `sqlite3` a propaga assim"; o teste no original confirmou que o cartão numérico derruba o processo. No achado de dependências, "precisa ser confirmado com `npm audit`", sobre quais falhas se aplicam e se podem ser exploradas; o `npm audit` próprio listou as falhas, mas a possibilidade de exploração não foi testada.
+
+### O que foi medido
+
+- **Comparação local:** 67 sequências de requisições no original e no resultado; 36 iguais e 31 diferentes. Os exemplos abaixo não esgotam as diferenças.
+  - **Entrada que derrubava o processo:** cartão que seja número diferente de zero, lista, objeto ou `true` e, em conta nova, `pwd` que seja número diferente de zero, `true` ou objeto passam a dar 400.
+  - **Entrada que dava 200 e agora dá 400:** `usr` em branco, lista, objeto ou `true`; `eml` em branco ou lista; `c_id` igual a `true`; `pwd` lista em conta nova, com cartão aprovado.
+  - **Outros status e mensagens:** `c_id` só com espaços, lista ou objeto vai de 404 para 400; cartão só com espaços, e `pwd` lista em conta nova com cartão recusado, vão de `Pagamento recusado` para `Bad Request`.
+  - **Bugs Funcionais:** a exclusão remove matrículas e pagamentos, a receita diminui e a mensagem mudou. Usuário inexistente continua 200.
+  - **Páginas de erro do Express:** sem stack trace.
+- **Produção:** sem `ADMIN_TOKEN`, vazio ou só com espaços, não inicia. Com ele, relatório e exclusão deram 403 sem token e com token errado, também com barra no final e com o caminho em maiúsculas, e o relatório também com `HEAD`. O checkout é público. Com banco novo, existem os dois cursos, sem o usuário de demonstração, e o checkout funciona.
+- **Transação:** falhas provocadas no `BEGIN`, na gravação de usuário, matrícula, pagamento e auditoria, e no `COMMIT` não deixaram registro. Foram 400 checkouts e 60 relatórios, com até 60 requisições ao mesmo tempo, e depois 200 checkouts junto com 99 exclusões: não houve órfão nem e-mail duplicado.
+- **Segredos:** as credenciais do código original não aparecem no código novo nem nos logs da aplicação refatorada. Os cartões de 16 dígitos e as senhas longas usados nesses testes não apareceram nesses logs. Uma senha numérica pode chegar ao log na corrida descrita em Outros limites. Os cartões de exemplo continuam no `api.http`.
+- **Node:** `engines` e README declaram 22. `npm install` e um checkout funcionaram no 22.0.0, 22.24.0 e 24.15.0. No 20.20.2 também, com aviso `EBADENGINE`.
+
+### Senha de tipo inválido: leitura aceita pelo responsável
+
+A issue pede 400 para cartão ou senha de tipo inválido. A senha só é conferida quando será usada:
+
+| `pwd` no corpo | Conta nova | Conta existente |
+|---|---|---|
+| número diferente de zero, `true` ou objeto | 400 | ignorada: 200 ou `Pagamento recusado`, como no original |
+| lista, mesmo vazia | 400 | ignorada |
+| `0` ou `false` | aceita, com senha aleatória | ignorada |
+| ausente, `null` ou texto vazio | aceita, com senha aleatória | ignorada |
+
+- **Motivo:** a mesma issue manda preservar o Contrato Observável. A compra em conta existente já funcionava com essas senhas, e a entrada de cartão ou senha que derrubava o processo agora responde 400.
+- **Efeito colateral:** com cartão recusado e `pwd` numérico diferente de zero, um e-mail sem conta responde `Bad Request` e um com conta, `Pagamento recusado`. Dá para descobrir se um e-mail tem conta sem gravar nada.
+- **Causa provável:** a regra da skill de não recusar requisição que funcionava. A recomendação do próprio relatório era validar antes de consultar o banco.
+- **Decisão:** o responsável aceitou o resultado em 2026-12-25, sem nova execução e sem mudança na skill, avisado também de que o projeto passa a exigir Node 22.
+
+### Outros limites
+
+- Em produção, o padrão de `HOST` é `127.0.0.1`. Para atender outras máquinas, é preciso definir a variável.
+- O README diz que a credencial é o `ADMIN_TOKEN` e como enviá-la. O comando para gerar um valor está só no `.env.example`.
+- A senha do usuário de demonstração continua visível em `src/database/seeds.js`, criada só no modo local. A skill a declarou como exceção.
+- A fila que separa as transações vale para um processo. Várias instâncias sobre o mesmo arquivo de banco não foram testadas.
+- A skill compilou o `sqlite3` a partir do código-fonte com o `tar` 8 forçado (`npm rebuild sqlite3 --build-from-source`), em uma cópia temporária, no Ubuntu 24.04 em WSL2 (x86_64) com Node 24.15.0. A compilação terminou e o `sqlite3` abriu um banco. A conferência própria não repetiu essa compilação.
+- Também não foram testados outros sistemas operacionais nem carga acima da descrita aqui.
+
+O segundo validador encontrou mais três limites, confirmados em uma cópia fora do repositório:
+
+- **Senha numérica no log, em uma corrida.** Se o usuário é apagado entre a busca do e-mail e a transação de um checkout com `pwd` numérico, a resposta é 500 e o log do erro traz o número. O validador relatou a corrida só de forma forçada, com um gateway de pagamento injetado que faz a exclusão. Na conferência própria, ela também ocorreu sem forçar, só com requisições HTTP: em 300 pares de checkout e exclusão do mesmo usuário quase juntos, com atraso variado de até 4 ms, houve 11 respostas 500, e as 11 puseram o número no log.
+- **`c_id` só com espaços, lista ou objeto** passa de 404 para 400 sem que o original gravasse dado inválido. O glossário permite, como entrada inválida; a tabela da skill é mais restrita.
+- **`ADMIN_TOKEN` com espaço interno ou acento.** A aplicação inicia. Com espaço, o token correto recebe 403. Com acento, recebe 403 quando o cliente envia o cabeçalho em UTF-8, como foi testado; enviado em Latin-1, foi aceito. O comando do `.env.example` gera um valor hexadecimal, sem esse problema.
+
+### Decisões
+
+As Fases 1 e 2 e o ajuste rodaram no modo de permissão `acceptEdits`, com `--allowedTools WebSearch WebFetch`, e a Fase 3 em `auto`, antes e depois da interrupção.
+
+Antes do "y", o responsável pediu um ajuste com três pontos: produção não inicia sem `ADMIN_TOKEN`; usuário inexistente continua 200 e texto continua texto; vulnerabilidades corrigidas, inclusive as do `express`, com o `sqlite3` 6 testado. A skill aceitou, manteve os 17 achados e perguntou de novo. O relatório salvo continua sendo o original. O responsável também não pediu anonimização: excluir um usuário apaga os pagamentos dele.
+
+### Validação
+
+O primeiro validador reprovou por uma frase falsa do diário e apontou imprecisões nos documentos; o segundo aprovou a tarefa inteira.
