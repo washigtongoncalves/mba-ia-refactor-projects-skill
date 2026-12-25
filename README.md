@@ -2,6 +2,7 @@
 
 Entrega do desafio de criação de Skills do MBA em Engenharia de Software com IA da FullCycle: uma skill do Claude Code, `refactor-arch`, que analisa, audita e refatora projetos legados para o padrão MVC.
 
+- **Para começar:** [rodar os projetos](#como-executar) ou [executar a skill](#repetir-a-refatoração). O código daqui já está refatorado: para executar a skill, restaure antes o original
 - [Enunciado do desafio](docs/DESAFIO.md), copiado sem alterações
 - [Glossário](GLOSSARY.md) e [decisões de arquitetura](docs/adr/)
 
@@ -13,9 +14,9 @@ A skill (versão 0.6.8) foi executada nos três projetos, sem edição manual do
 
 | Projeto | Stack | CRITICAL | HIGH | MEDIUM | LOW | Total | Restantes segundo a skill | Ressalva da conferência |
 |---|---|---|---|---|---|---|---|---|
-| [`code-smells-project`](code-smells-project/) | Python, Flask | 5 | 10 | 11 | 3 | 29 | 0 | produção inicia sem `ADMIN_TOKEN`; há [limites conhecidos](#pendências-falhas-e-limites) |
-| [`ecommerce-api-legacy`](ecommerce-api-legacy/) | Node.js, Express | 4 | 7 | 3 | 3 | 17 | 0 | validação de entrada corrigida em parte |
-| [`task-manager-api`](task-manager-api/) | Python, Flask | 4 | 5 | 10 | 3 | 22 | 0 | validação de entrada corrigida em parte |
+| [`code-smells-project`](code-smells-project/) | Python, Flask | 5 | 10 | 11 | 3 | 29 | 0 (ver ressalva) | produção inicia sem `ADMIN_TOKEN`; há [limites conhecidos](#pendências-falhas-e-limites) |
+| [`ecommerce-api-legacy`](ecommerce-api-legacy/) | Node.js, Express | 4 | 7 | 3 | 3 | 17 | 0 (ver ressalva) | validação de entrada corrigida em parte |
+| [`task-manager-api`](task-manager-api/) | Python, Flask | 4 | 5 | 10 | 3 | 22 | 0 (ver ressalva) | validação de entrada corrigida em parte |
 
 - **Execução:** as três aplicações iniciam e os endpoints originais respondem (19, 3 e 22). Algumas respostas mudam de propósito: ver [exceções ao Contrato Observável](#exceções-ao-contrato-observável).
 - **Análise manual:** as auditorias encontraram os problemas listados abaixo (8, 9 e 8).
@@ -361,7 +362,9 @@ Os testes e os números de cada versão estão no [diário](docs/diario-da-skill
 | 2. `ecommerce-api-legacy` | [`audit-project-2.md`](reports/audit-project-2.md) | 4 | 7 | 3 | 3 | 17 |
 | 3. `task-manager-api` | [`audit-project-3.md`](reports/audit-project-3.md) | 4 | 5 | 10 | 3 | 22 |
 
-Os relatórios estão como a skill os imprimiu, com erros ou falhas de conteúdo conhecidos. O do projeto 1 traz uma frase de dúvida, que o template manda evitar ([checklist](docs/evidencias/code-smells-project-checklist.md)). Os dos outros dois estão no diário ([projeto 2](docs/diario-da-skill.md#duas-falhas-do-relatório), [projeto 3](docs/diario-da-skill.md#erros-encontrados-no-relatório)). Antes do "y", pediram-se ajustes nas recomendações; os relatórios salvos são os originais.
+Os relatórios estão como a skill os imprimiu, com erros ou falhas de conteúdo conhecidos. O do projeto 1 traz uma frase de dúvida, que o template manda evitar ([checklist](docs/evidencias/code-smells-project-checklist.md)), e uma afirmação errada: diz que nove dos comandos SQL não são exploráveis, e pelo menos dois são. A Fase 3 corrigiu os dois. O detalhe está no diário ([projeto 1](docs/diario-da-skill.md#afirmação-errada-do-relatório), [projeto 2](docs/diario-da-skill.md#duas-falhas-do-relatório), [projeto 3](docs/diario-da-skill.md#erros-encontrados-no-relatório)). Antes do "y", pediram-se ajustes nas recomendações; os relatórios salvos são os originais.
+
+**Credenciais no código:** são CRITICAL no exemplo do enunciado e entram em itens CRITICAL da análise manual (1.3, 2.2 e 3.2), mas saíram como HIGH nos três relatórios. A skill só usa CRITICAL quando o valor assina tokens ou abre um serviço real, e cada relatório explica que não viu isso no código. As exposições de senhas dos usuários têm achados CRITICAL próprios.
 
 Cada execução pausou com `Phase 2 complete. Proceed with refactoring (Phase 3)? [y/n]`, sem arquivos alterados. Pediu-se um ajuste, a skill perguntou de novo e recebeu o "y": [projeto 1](docs/evidencias/code-smells-project-confirmacao.md), [projeto 2](docs/evidencias/ecommerce-api-legacy-confirmacao.md), [projeto 3](docs/evidencias/task-manager-api-confirmacao.md).
 
@@ -447,7 +450,7 @@ Nos três, a refatoração também acrescentou `.env.example` e `.gitignore`.
 | Domínio | ✅ e-commerce | ✅ LMS com checkout | ✅ gestão de tarefas |
 | Número de arquivos | ✅ 4 | ✅ 3 | ✅ 15 |
 | **Fase 2:** relatório segue o template | ⚠️ uma frase de dúvida | ⚠️ duas frases de dúvida | ✅ |
-| Arquivo e linhas exatos | ✅ | ✅ | ✅ (há erros no texto) |
+| Arquivo e linhas exatos | ✅ (há um erro no texto) | ✅ | ✅ (há erros no texto) |
 | Ordem CRITICAL → LOW | ✅ | ✅ | ✅ |
 | Mínimo de 5 achados | ✅ 29 | ✅ 17 | ✅ 22 |
 | APIs obsoletas | ✅ registra que não achou | ⚠️ não cita; a conferência não achou | ✅ `utcnow()`, `Query.get()` |
@@ -516,7 +519,7 @@ $ GET /tasks (sem token)
 | Ponto de partida | 4 arquivos com camadas misturadas | classe única | pastas com camadas aparentes |
 | O que a Fase 3 fez | criou `src/` por camada e domínio | dividiu a classe em camadas e um serviço de pagamento simulado | evoluiu a estrutura e removeu `services/` e código morto |
 | O que foi mantido | `python app.py`, `sqlite3` sem ORM | `npm start`, Express 4, `sqlite3` sem ORM | `python app.py`, SQLAlchemy, `models/`, `routes/` |
-| Dependências | `flask` 3.1.3, `flask-cors` 6.0.5 | `sqlite3` 6 e Node 22 ou mais recente | `flask-cors` 6.0.5; saíram `marshmallow` e `requests` |
+| Dependências | `flask` 3.1.3, `flask-cors` 6.0.5 | `sqlite3` 6 e Node 22 ou mais recente | `flask` 3.1.3, `flask-cors` 6.0.5, `python-dotenv` 1.2.4; saíram `marshmallow` e `requests` |
 | Comparação da conferência | 46 requisições, 19 endpoints | 67 sequências: 36 iguais, 31 diferentes | 1.334 casos: 928 iguais, 406 diferentes |
 
 Os números da comparação são da conferência feita depois, fora da skill. A skill informou outras: 262 requisições no projeto 1 (140 iguais), 91 no projeto 2 (53 iguais) e 341 no projeto 3; elas não foram repetidas.
@@ -542,7 +545,7 @@ A skill informou `Remaining: 0` nos três. A conferência não confirma "zero" c
 
 ### Exceções ao Contrato Observável
 
-Na Execução Local, as mudanças abaixo são propositais ou foram aceitas. As listas resumem; o detalhe está no diário e nas saídas da Fase 3.
+Na Execução Local, as mudanças abaixo são propositais ou foram aceitas, salvo as duas falhas indicadas no projeto 1. As listas resumem; o detalhe está no diário e nas saídas da Fase 3.
 
 **Projeto 1** ([saída](docs/evidencias/code-smells-project-fase3.md), [diário](docs/diario-da-skill.md#como-a-skill-se-comportou-em-pythonflask)):
 
@@ -551,10 +554,12 @@ Na Execução Local, as mudanças abaixo são propositais ou foram aceitas. As l
 - `preco_max=0` filtra; o faturamento ignora cancelados; produto excluído fica inativo e mantém o nome nos pedidos antigos.
 - Entrada inválida: 400 (ou 415 com `Content-Type` errado), onde antes havia 200, 201 ou 500.
 - `/admin/query` passa a recusar escrita.
+- **Falhas, e não mudanças propositais** ([limites](#pendências-falhas-e-limites)): ID acima de cerca de 1,8 × 10³⁰⁸ no endereço, com até 4.300 dígitos, vai de 404 ou 200 para 500; em `/admin/query`, algumas leituras por `PRAGMA`, como `PRAGMA user_version`, vão de 200 para 400.
 
 **Projeto 2** ([diário](docs/diario-da-skill.md#o-que-foi-medido)):
 
 - Entrada que derrubava o processo responde 400. Alguns casos que davam 200 ou 404, ou `Pagamento recusado`, mudam de status ou de mensagem.
+- Pagamento recusado não grava mais nada. Antes, um comprador novo ficava cadastrado, sem matrícula.
 - A exclusão de usuário apaga matrículas e pagamentos, que saem da receita, e a mensagem mudou. Usuário inexistente continua 200.
 - Falhas de banco antes ignoradas respondem 500; páginas de erro sem stack trace; ordem do relatório fixa.
 
@@ -578,15 +583,22 @@ Na Execução Local, as mudanças abaixo são propositais ou foram aceitas. As l
 | 1 | Preço `1e308` com quantidade 50 responde 201 com total `Infinity`, e listagens passam a devolver JSON inválido | [aceito](docs/diario-da-skill.md#limites-conhecidos-do-resultado), sem mudança na skill |
 | 1 | `/admin/query` não esconde senhas copiadas para outra tabela por fora da aplicação; resultado binário dá 500, como no original | aceito (mesma seção) |
 | 1 | Senha antiga em texto puro, de um banco já existente, continua assim até o próximo login do usuário | exceção aceita, pedida em um [ajuste antes do "y"](docs/evidencias/code-smells-project-confirmacao.md): quem usa o sistema não perde o acesso |
+| 1 | ID acima de cerca de 1,8 × 10³⁰⁸ no endereço, com até 4.300 dígitos, dá 500 em produtos, usuários e pedidos; o original dava 404 ou 200 | encontrado na [validação final](docs/diario-da-skill.md#validação-final-2026-12-25) e [aceito](docs/diario-da-skill.md#limites-aceitos-depois-da-validação), sem correção. Não expõe nem altera dados |
+| 1 e 3 | O tempo de resposta do login permite descobrir se um e-mail tem conta | idem. É efeito do hash de senha, que só é calculado quando a conta existe |
+| 1 | `ADMIN_TOKEN` com acento, enviado em UTF-8, é recusado (401, ou 403 em `/admin/*`) | idem; o gerador sugerido não produz esse caractere |
+| 1 | `/admin/query` recusa com 400 algumas leituras por `PRAGMA` que o original aceitava | idem |
+| 1 | JSON muito aninhado e busca `q` de 60 mil caracteres dão 500, como no original | idem |
+| 3 | Em Produção, `flask run` com `FLASK_DEBUG=1` liga o depurador, embora o README da pasta diga "sempre desligado" | idem. Não acontece com `python app.py` |
+| 1 e 3 | O README da pasta do projeto não avisa para trocar de banco ao passar para Produção | idem. Use os blocos deste README, com [banco separado](#usuários-de-demonstração) |
 | 2 | Senha de tipo inválido não devolve 400 em conta existente (nem `0` ou `false` em conta nova); dá para descobrir se um e-mail tem conta | [aceito](docs/diario-da-skill.md#senha-de-tipo-inválido-leitura-aceita-pelo-responsável): a skill preserva requisição que funcionava |
-| 2 | Numa corrida entre checkout e exclusão, senha numérica pode ir para o log | registrado, sem correção ([outros limites](docs/diario-da-skill.md#outros-limites)) |
+| 2 | Numa corrida entre checkout e exclusão, senha numérica pode ir para o log | [aceito](docs/diario-da-skill.md#limites-aceitos-depois-da-validação), sem correção ([detalhe](docs/diario-da-skill.md#outros-limites)) |
 | 2 | `ADMIN_TOKEN` com espaço interno ou acento pode receber 403 | registrado; o gerador sugerido não produz esses caracteres |
 | 3 | `name: NaN` dá 500 em usuários e categorias, como no original | [aceito](docs/diario-da-skill.md#falha-não-corrigida-aceita-pelo-usuário-name-nan), sem nova execução |
-| 3 | JSON muito aninhado e busca `q` de 60 mil caracteres dão 500; token continua válido após troca de senha; primeira inicialização simultânea com banco vazio pode falhar; task com `status` nulo diverge nas contagens | [informados, não aceitos](docs/diario-da-skill.md#limites-a-informar-no-pull-request-não-aceitos-pelo-usuário) |
+| 3 | JSON muito aninhado e busca `q` de 60 mil caracteres dão 500; token continua válido após troca de senha; primeira inicialização simultânea com banco vazio pode falhar; task com `status` nulo diverge nas contagens | [informados](docs/diario-da-skill.md#limites-a-informar-no-pull-request-não-aceitos-pelo-usuário) no projeto e [aceitos](docs/diario-da-skill.md#limites-aceitos-depois-da-validação) no final, menos o do `status` nulo, só informado |
 | 3 | `APP_ENV` desconhecido impede a inicialização, diferente dos projetos 1 e 2 e da referência da skill | a skill [anunciou antes do "y"](docs/evidencias/task-manager-api-confirmacao.md) |
 | 3 | Em Produção, o cadastro é público, e quem cria conta lê, altera e exclui qualquer task | decisão de acesso do projeto ([riscos](docs/diario-da-skill.md#riscos-para-produção)) |
 
-Não há registro de teste com carga de produção nem em outros sistemas operacionais. O projeto 3 foi testado também com `gunicorn`; para os projetos 1 e 2 não há registro de teste com outro servidor.
+Não há registro de teste com carga de produção nem em outros sistemas operacionais. Os projetos 1 e 3 foram testados também com `gunicorn`; para o projeto 2 não há registro de teste com outro servidor.
 
 ### Usuários de demonstração
 
@@ -594,7 +606,7 @@ As senhas dos usuários de demonstração continuam nos arquivos de carga inicia
 
 - **Por que ficam:** quem testa o projeto depende desses usuários, e o original já os criava. São uma exceção aceita, declarada pela skill.
 - **Em Produção não são criados.** No projeto 3, o `seed.py` se recusa a rodar.
-- **Não reutilize em Produção o banco da Execução Local.** Ele contém esses usuários, com senha conhecida. Os comandos abaixo usam um arquivo separado.
+- **Não reutilize em Produção o banco da Execução Local.** Ele contém esses usuários, com senha conhecida. Nos projetos 1 e 3, quem repete o banco local em Produção deixa ativo um administrador de senha conhecida. Os comandos abaixo usam um arquivo separado.
 
 ### Testes adicionais
 
@@ -640,7 +652,9 @@ cd mba-ia-refactor-projects-skill
 
 O `ADMIN_TOKEN` é um segredo que você gera e passa à aplicação. Envie-o como `Authorization: Bearer <token>`. Os tokens de login vêm do `POST /login`. No projeto 1, `/admin/*` aceita apenas o `ADMIN_TOKEN`, e não o login de um administrador.
 
-Os blocos abaixo partem da raiz do repositório, rodam em um só terminal e encerram o servidor com `kill %%`. O log vai para um arquivo em `/tmp`. Eles supõem as portas 5000 (projetos 1 e 3) e 3000 (projeto 2) livres; se não estiverem, defina `PORT` e troque a porta nas URLs.
+Os blocos abaixo partem da raiz do repositório, rodam em um só terminal e encerram o servidor com `kill %%`. O log vai para um arquivo em `/tmp`; no final, apague com `rm -f /tmp/refactor-arch-p[123]-*.log`. Prefira estes blocos aos READMEs das pastas, que não criam o ambiente virtual do Python nem separam o banco de Produção nos projetos 1 e 3.
+
+Os blocos supõem as portas 5000 (projetos 1 e 3) e 3000 (projeto 2) livres; se não estiverem, defina `PORT` e troque a porta nas URLs. As respostas de Produção valem para um banco novo: para repetir o teste, apague antes `code-smells-project/loja-producao.db` ou `task-manager-api/instance/tasks-producao.db`.
 
 ### Projeto 1: instalar e rodar
 
@@ -681,9 +695,10 @@ Em um banco novo: `/health` 200; `/usuarios` sem credencial 401 e com `ADMIN_TOK
 
 ### Projeto 2: instalar e rodar
 
-Execução Local. O banco fica em memória e é carregado a cada início.
+Execução Local. O banco fica em memória e é carregado a cada início. O `set -m` só faz diferença em um script: com ele, o `kill` encerra também o `node` iniciado pelo `npm`.
 
 ```bash
+set -m
 cd ecommerce-api-legacy
 npm install
 npm start > /tmp/refactor-arch-p2-local.log 2>&1 &
@@ -697,6 +712,7 @@ As duas chamadas respondem 200. O pagamento é simulado: cartão que começa com
 Produção:
 
 ```bash
+set -m
 export ADMIN_TOKEN="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"
 APP_ENV=production npm start > /tmp/refactor-arch-p2-producao.log 2>&1 &
 curl -s --retry 10 --retry-delay 1 --retry-connrefused -w ' -> %{http_code}\n' http://127.0.0.1:3000/api/admin/financial-report
@@ -832,12 +848,12 @@ grava() {
 grava "$COMPARA/original/ecommerce-api-legacy" original-1.json
 grava "$COMPARA/original/ecommerce-api-legacy" original-2.json
 grava "$RAIZ/ecommerce-api-legacy" refatorado.json
-echo '{"exclusao": "Bug Funcional corrigido: a mensagem descrevia o defeito"}' > "$COMPARA/permitidas.json"
+echo '{"exclusao": "Bug Funcional corrigido: a mensagem descrevia o defeito", "relatorio": "a ordem dos cursos variava e agora é fixa"}' > "$COMPARA/permitidas.json"
 python3 ecommerce-api-legacy/.claude/skills/refactor-arch/scripts/http_contract.py compare "$COMPARA/original-1.json" "$COMPARA/original-2.json" "$COMPARA/refatorado.json" --allowed "$COMPARA/permitidas.json"
 git worktree remove --force "$COMPARA/original"
 rm -r "$COMPARA"
 ```
 
-A única diferença esperada é a mensagem da exclusão, já justificada, e o comando `compare` termina sem erro. Este é um exemplo com quatro requisições, e não a conferência completa.
+A mensagem da exclusão sempre muda. A ordem dos cursos no relatório pode mudar ou não, porque no original ela varia. As duas estão justificadas, e o comando `compare` termina com `0 not explained`. Este é um exemplo com quatro requisições, e não a conferência completa.
 
 **4. Checklist.** Compare o resultado com os [checklists preenchidos](#checklist-de-validação) e com o [guia de validação da skill](code-smells-project/.claude/skills/refactor-arch/references/validation-guide.md).

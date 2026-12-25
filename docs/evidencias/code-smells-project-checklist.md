@@ -10,7 +10,7 @@ Skill `refactor-arch` 0.6.8, rodada 2, 2026-12-25. Caminhos relativos a `code-sm
 
 ## Fase 2 — Auditoria
 - [x] Relatório segue o template definido nos arquivos de referência ([relatório](../../reports/audit-project-1.md)), com uma ressalva: um achado traz uma frase de dúvida, que o template manda evitar ("precisa ser confirmado na versão instalada")
-- [x] Cada finding tem arquivo e linhas exatos: conferidos no código original. Quatro achados com muitas ocorrências citam parte das linhas e indicam um comando de busca para as demais
+- [x] Cada finding tem arquivo e linhas exatos: conferidos no código original. Quatro achados com muitas ocorrências citam parte das linhas e indicam um comando de busca para as demais. O texto do primeiro achado tem uma [afirmação errada](../diario-da-skill.md#afirmação-errada-do-relatório)
 - [x] Findings ordenados por severidade (CRITICAL → LOW)
 - [x] Mínimo de 5 findings identificados: 29 (5 CRITICAL, 10 HIGH, 11 MEDIUM, 3 LOW)
 - [x] Detecção de APIs deprecated incluída (se aplicável): o relatório registra que não encontrou chamadas obsoletas
