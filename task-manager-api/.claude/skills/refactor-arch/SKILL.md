@@ -4,7 +4,7 @@ description: Analyzes, audits and refactors the architecture of a backend projec
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep
 metadata:
-  version: 0.6.7
+  version: 0.6.8
 ---
 
 # Architecture audit and refactoring to MVC

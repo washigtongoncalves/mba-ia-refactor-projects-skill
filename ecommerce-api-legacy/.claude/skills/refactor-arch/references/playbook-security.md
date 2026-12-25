@@ -81,7 +81,13 @@ $statement->execute(['term' => "%{$term}%"]);
 $rows = $statement->fetchAll();
 ```
 
-**Route that runs received SQL:** it cannot be parameterized, because the command is the input. Restrict it instead: a single statement, executed on a read-only connection or under a read-only authorizer of the database, 400 for anything else, and access restricted in production. Block passwords and hashes at the source, through the database's authorizer or permissions, so that those columns come back empty. Do not rely on the column name in the result, because an alias bypasses it (`SELECT password AS x`).
+**Route that runs received SQL:** it cannot be parameterized, because the command is the input. Restrict it instead: a single statement, executed on a read-only connection or under a read-only authorizer of the database, 400 for anything else, and access restricted in production.
+
+Run it on data that does not contain the passwords and hashes, so that no query can reach them:
+- **Database server:** a user without permission to read those columns.
+- **File or in-memory database, such as SQLite:** a temporary copy of the database with those columns emptied, made for the query and discarded afterwards. Take care that the emptied values do not survive in the free pages of the copy.
+
+Filters over the real data are not enough. The column name in the result is bypassed by an alias (`SELECT password AS x`). A view is bypassed by naming the original table. SQLite's authorizer does not see the columns compared by `JOIN ... USING` and `NATURAL JOIN`, so a query that joins the table with a generated list of guesses returns the weak passwords, even when the authorizer denies the column.
 
 **Watch out:** check types too. A driver may turn a list or an object into a different query from the expected one.
 
